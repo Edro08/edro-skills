@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light" data-state="default">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>01 · Home (Desktop)</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../mockup-shell.css" />
+    <style>
+      .desktop-grid {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: var(--space-4);
+        align-items: start;
+      }
+      .desktop-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: var(--space-3);
+        margin-bottom: var(--space-4);
+      }
+    </style>
+  </head>
+  <body class="mockup-screen">
+    <header class="screen-header">
+      <div class="screen-header-left">
+        <h1 class="screen-title">Home · Desktop</h1>
+        <span class="badge badge-accent">Layout Desktop dedicado</span>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" data-set-state="empty">Simular vacío</button>
+        <button type="button" class="btn btn-primary" data-set-state="create-sheet">
+          + Nuevo
+        </button>
+      </div>
+    </header>
+
+    <main class="screen-main" style="max-width: 1180px">
+      <!-- SUB-STATE 1: DEFAULT -->
+      <section data-state-view="default" data-state-label="1. Dashboard Desktop">
+        <div class="desktop-kpi-grid">
+          <div class="card">
+            <span class="muted">Activos</span>
+            <div style="font-size: 1.5rem; font-weight: 700; margin-top: 4px">12</div>
+          </div>
+          <div class="card">
+            <span class="muted">Pendientes</span>
+            <div style="font-size: 1.5rem; font-weight: 700; margin-top: 4px">4</div>
+          </div>
+          <div class="card">
+            <span class="muted">Sincronizados</span>
+            <div style="font-size: 1.5rem; font-weight: 700; margin-top: 4px; color: var(--status-success)">100%</div>
+          </div>
+        </div>
+
+        <div class="desktop-grid">
+          <aside class="card stack">
+            <strong>Filtros rápidos</strong>
+            <span class="badge badge-accent">Todos (3)</span>
+            <span class="badge">Activos (1)</span>
+            <span class="badge">Pendientes (1)</span>
+            <span class="badge">Borradores (1)</span>
+          </aside>
+
+          <div class="stack">
+            <div class="card">
+              <div class="row">
+                <strong>Elemento de ejemplo #1</strong>
+                <span class="badge badge-success">Activo</span>
+              </div>
+              <p class="muted" style="margin: 6px 0 0">
+                Esta es una pantalla Desktop independiente (<code>01-home-desktop.html</code>). Cambia a <strong>Mobile</strong> arriba para ver la versión móvil.
+              </p>
+            </div>
+            <div class="card">
+              <div class="row">
+                <strong>Elemento de ejemplo #2</strong>
+                <span class="badge badge-warning">Pendiente</span>
+              </div>
+              <p class="muted" style="margin: 6px 0 0">
+                Ideal para proyectos multiplataforma como CrossRelay (Android + Desktop).
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 2: CREATE MODAL -->
+      <div
+        class="mockup-overlay"
+        style="align-items: center"
+        data-state-view="create-sheet"
+        data-state-label="2. Crear (Modal)"
+        data-state-overlay="true"
+      >
+        <div class="mockup-sheet stack">
+          <div class="row">
+            <strong>Crear nuevo elemento (Desktop Modal)</strong>
+            <button type="button" class="btn btn-ghost" data-set-state="default">✕</button>
+          </div>
+          <p class="muted" style="margin: 0">
+            En Desktop el mismo flujo se muestra como modal centrado en vez de bottom sheet.
+          </p>
+          <div class="card" style="padding: 10px 12px">
+            <span class="muted">Nombre del elemento...</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" data-set-state="default">Cancelar</button>
+            <button type="button" class="btn btn-primary" data-set-state="default">Guardar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-STATE 3: EMPTY -->
+      <section data-state-view="empty" data-state-label="3. Vacío">
+        <div class="state-panel">
+          <span class="badge">Sin registros</span>
+          <h2>Aún no hay elementos en Desktop</h2>
+          <p>Crea tu primer elemento para poblar el tablero.</p>
+          <button type="button" class="btn btn-primary" data-set-state="create-sheet">
+            Crear primero
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script src="../mockup-shell.js"></script>
+  </body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mockups — [ProjectName]</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="mockup-shell.css" />
+  </head>
+  <body class="mockup-shell" data-default-viewport="mobile">
+    <!-- Sidebar: Screen Inventory -->
+    <aside class="shell-sidebar">
+      <div class="shell-brand">
+        <h1 class="shell-brand-title">[ProjectName]</h1>
+        <p class="shell-brand-subtitle">Interactive Mockup Base · Generic</p>
+      </div>
+
+      <nav class="shell-nav" aria-label="Pantallas">
+        <div class="shell-nav-label">Flujo Principal</div>
+        <button
+          type="button"
+          class="shell-screen-btn is-active"
+          data-screen-mobile="screens/01-home.html"
+          data-screen-desktop="screens/01-home-desktop.html"
+          data-screen-fluid="screens/01-home-desktop.html"
+          data-viewport-hint="mobile"
+        >
+          <strong>01 · Home</strong>
+          <span>Mobile + Desktop dedicados</span>
+        </button>
+
+        <button
+          type="button"
+          class="shell-screen-btn"
+          data-screen-mobile="screens/02-detail.html"
+          data-viewport-hint="mobile"
+        >
+          <strong>02 · Detail</strong>
+          <span>Solo APK (Mobile + Tablet)</span>
+        </button>
+
+        <div class="shell-nav-label">CLI / API (Opcional)</div>
+        <button
+          type="button"
+          class="shell-screen-btn"
+          data-screen-terminal="screens/03-terminal.html"
+          data-screen-fluid="screens/03-terminal.html"
+          data-viewport-hint="terminal"
+        >
+          <strong>03 · Terminal TUI</strong>
+          <span>Solo Terminal / Fluid</span>
+        </button>
+
+        <button
+          type="button"
+          class="shell-screen-btn"
+          data-screen-desktop="screens/04-api.html"
+          data-screen-fluid="screens/04-api.html"
+          data-viewport-hint="fluid"
+        >
+          <strong>04 · API / OpenAPI</strong>
+          <span>Endpoints, payloads y visor YAML</span>
+        </button>
+      </nav>
+
+      <div class="shell-sidebar-footer">
+        <span>docs/mockups</span>
+        <span>v1.0</span>
+      </div>
+    </aside>
+
+    <!-- Topbar: Viewport & Theme Controls -->
+    <header class="shell-topbar">
+      <div class="shell-controls-group">
+        <span class="shell-control-label">Viewport</span>
+        <div class="segmented" role="group" aria-label="Viewport">
+          <button type="button" data-viewport-btn="mobile">Mobile</button>
+          <button type="button" data-viewport-btn="tablet">Tablet</button>
+          <button type="button" data-viewport-btn="desktop">Desktop</button>
+          <button type="button" data-viewport-btn="terminal">Terminal</button>
+          <button type="button" data-viewport-btn="fluid">Fluid</button>
+        </div>
+      </div>
+
+      <div class="shell-topbar-right">
+        <!-- Espacio para controles extra del proyecto -->
+        <div class="shell-controls-group">
+          <span class="shell-control-label">App</span>
+          <div class="segmented" role="group" aria-label="Tema de la App">
+            <button type="button" data-app-theme-btn="light">Light</button>
+            <button type="button" data-app-theme-btn="dark">Dark</button>
+          </div>
+        </div>
+
+        <div class="shell-controls-group">
+          <span class="shell-control-label">Visor</span>
+          <div class="segmented" role="group" aria-label="Tema del Visor">
+            <button type="button" data-shell-theme-btn="light">Light</button>
+            <button type="button" data-shell-theme-btn="dark">Dark</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Preview Stage -->
+    <main id="shell-stage" class="shell-stage">
+      <!-- Dynamic Row 2: Contextual Sub-states & Sub-actions for Active Screen -->
+      <div
+        id="shell-substate-bar"
+        class="shell-substate-bar"
+        role="group"
+        aria-label="Sub-estados y sub-acciones de la pantalla"
+      ></div>
+
+      <div class="viewport-meta">
+        <span id="viewport-meta-label">Mobile · 390 × 844</span>
+        <span>·</span>
+        <span>Navegación y sub-acciones clicables</span>
+      </div>
+
+      <div id="viewport-frame" class="viewport-frame" data-viewport="mobile">
+        <iframe
+          id="mockup-iframe"
+          class="viewport-iframe"
+          title="Mockup Preview"
+        ></iframe>
+      </div>
+    </main>
+
+    <script src="mockup-shell.js"></script>
+  </body>
+</html>

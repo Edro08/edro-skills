@@ -2,8 +2,14 @@
 
 ## 1. Design Artifacts in `docs/mockups/` & `docs/specs/`
 List every mockup, diagram, or contract using relative links:
-- UI Mockup (HTML / PNG / SVG in `docs/mockups/`): [`../mockups/mockup-main.html`](../mockups/mockup-main.html) *(if applicable)*
-- API / Endpoint Contracts (in `docs/specs/`): [`endpoints.json`](endpoints.json) *(if applicable)*
+- Interactive Mockup Shell (`docs/mockups/`): [`../mockups/index.html`](../mockups/index.html) *(if applicable)*
+- Design Tokens: [`../mockups/tokens.css`](../mockups/tokens.css) *(if applicable)*
+- API / Endpoint Contracts (`docs/specs/`): [`openapi.yaml`](openapi.yaml) *(if applicable)*
+
+### Screen & Platform Inventory *(if applicable)*
+| Screen | File | Viewports | Contextual Sub-States / Actions |
+| :--- | :--- | :--- | :--- |
+| `01 · Home` | [`../mockups/screens/01-home.html`](../mockups/screens/01-home.html) | Mobile, Tablet | Listado, Crear (Sheet), Cargando, Vacío, Error |
 
 ## 2. Experience & Interface Breakdown
 ### UI / Visual Layout *(if applicable)*

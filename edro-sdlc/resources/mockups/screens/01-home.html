@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light" data-state="default">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>01 · Home</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../mockup-shell.css" />
+  </head>
+  <body class="mockup-screen">
+    <header class="screen-header">
+      <div class="screen-header-left">
+        <h1 class="screen-title">Home</h1>
+        <span class="badge badge-accent">3 items</span>
+      </div>
+      <button type="button" class="btn btn-primary" data-set-state="create-sheet">
+        + Nuevo
+      </button>
+    </header>
+
+    <main class="screen-main">
+      <!-- SUB-STATE 1: DEFAULT -->
+      <section data-state-view="default" data-state-label="1. Listado">
+        <div class="stack">
+          <a class="card card-interactive" href="02-detail.html">
+            <div class="row">
+              <strong>Elemento de ejemplo #1</strong>
+              <span class="badge badge-success">Activo</span>
+            </div>
+            <p class="muted" style="margin: 6px 0 0">
+              Clic para abrir <strong>02 · Detail</strong>, o pulsa <strong>+ Nuevo</strong> arriba para abrir una sub-acción (Bottom Sheet).
+            </p>
+          </a>
+
+          <a class="card card-interactive" href="02-detail.html">
+            <div class="row">
+              <strong>Elemento de ejemplo #2</strong>
+              <span class="badge badge-warning">Pendiente</span>
+            </div>
+            <p class="muted" style="margin: 6px 0 0">
+              Cada pantalla declara sus propios sub-estados y sub-acciones en la barra superior.
+            </p>
+          </a>
+
+          <a class="card card-interactive" href="02-detail.html">
+            <div class="row">
+              <strong>Elemento de ejemplo #3</strong>
+              <span class="badge">Borrador</span>
+            </div>
+            <p class="muted" style="margin: 6px 0 0">
+              Todos los colores y espacios provienen de <code>tokens.css</code>.
+            </p>
+          </a>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 2: CREATE SHEET (OVERLAY ON TOP OF DEFAULT) -->
+      <div
+        class="mockup-overlay"
+        data-state-view="create-sheet"
+        data-state-label="2. Crear (Sheet)"
+        data-state-overlay="true"
+      >
+        <div class="mockup-sheet stack">
+          <div class="mockup-sheet-handle"></div>
+          <div class="row">
+            <strong>Crear nuevo elemento</strong>
+            <button type="button" class="btn btn-ghost" data-set-state="default">✕</button>
+          </div>
+          <p class="muted" style="margin: 0">
+            Sub-acción tipo Bottom Sheet / Modal montada sobre la pantalla principal.
+          </p>
+          <div class="card" style="padding: 10px 12px">
+            <span class="muted">Nombre del elemento...</span>
+          </div>
+          <div class="row">
+            <button type="button" class="btn" data-set-state="default">Cancelar</button>
+            <button type="button" class="btn btn-primary" data-set-state="default">Guardar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-STATE 3: LOADING -->
+      <section data-state-view="loading" data-state-label="3. Cargando">
+        <div class="stack">
+          <div class="card stack">
+            <div class="skeleton" style="height: 18px; width: 45%"></div>
+            <div class="skeleton" style="height: 14px; width: 85%"></div>
+          </div>
+          <div class="card stack">
+            <div class="skeleton" style="height: 18px; width: 55%"></div>
+            <div class="skeleton" style="height: 14px; width: 75%"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 4: EMPTY -->
+      <section data-state-view="empty" data-state-label="4. Vacío">
+        <div class="state-panel">
+          <span class="badge">Sin registros</span>
+          <h2>Aún no hay elementos</h2>
+          <p>
+            Crea tu primer elemento para comenzar a organizar tu flujo de trabajo.
+          </p>
+          <button type="button" class="btn btn-primary" data-set-state="create-sheet">
+            Crear primero
+          </button>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 5: ERROR -->
+      <section data-state-view="error" data-state-label="5. Error">
+        <div class="state-panel state-panel-error">
+          <span class="badge badge-error">Error de carga</span>
+          <h2>No se pudieron obtener los datos</h2>
+          <p>
+            Verifica tu conexión o vuelve a intentarlo en unos segundos.
+          </p>
+          <button type="button" class="btn" data-set-state="default">Reintentar</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="screen-footer-nav" aria-label="Navegación inferior">
+      <a class="nav-tab is-active" href="01-home.html">Home</a>
+      <a class="nav-tab" href="02-detail.html">Detail</a>
+    </nav>
+
+    <script src="../mockup-shell.js"></script>
+  </body>
+</html>

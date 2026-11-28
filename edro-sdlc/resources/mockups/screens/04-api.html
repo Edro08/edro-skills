@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-state="endpoints">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>04 · API / OpenAPI</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../mockup-shell.css" />
+    <style>
+      .api-container {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: var(--space-5);
+      }
+
+      .api-dropzone {
+        border: 1px dashed var(--border-strong);
+        border-radius: var(--radius-md);
+        padding: var(--space-3) var(--space-4);
+        background: var(--bg-surface);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+        margin-bottom: var(--space-4);
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+
+      .api-dropzone.is-dragover {
+        border-color: var(--accent-primary);
+        background: var(--accent-soft);
+      }
+
+      .method-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 62px;
+        padding: 3px 8px;
+        border-radius: var(--radius-sm);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .method-get {
+        background: var(--accent-soft);
+        color: var(--accent-primary);
+      }
+
+      .method-post {
+        background: var(--status-success-soft);
+        color: var(--status-success);
+      }
+
+      .method-put,
+      .method-patch {
+        background: var(--status-warning-soft);
+        color: var(--status-warning);
+      }
+
+      .method-delete {
+        background: var(--status-error-soft);
+        color: var(--status-error);
+      }
+
+      .endpoint-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+      }
+
+      .endpoint-summary {
+        list-style: none;
+        cursor: pointer;
+        padding: var(--space-3) var(--space-4);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-3);
+      }
+
+      .endpoint-summary::-webkit-details-marker {
+        display: none;
+      }
+
+      .endpoint-summary:hover {
+        background: var(--bg-surface-muted);
+      }
+
+      .endpoint-path {
+        font-family: var(--font-mono);
+        font-size: var(--text-sm);
+        font-weight: 600;
+      }
+
+      .endpoint-body {
+        border-top: 1px solid var(--border-subtle);
+        padding: var(--space-4);
+        background: var(--bg-canvas);
+      }
+
+      .code-block {
+        margin: 0;
+        padding: var(--space-3) var(--space-4);
+        border-radius: var(--radius-md);
+        background: var(--bg-surface-muted);
+        border: 1px solid var(--border-subtle);
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        line-height: 1.55;
+        overflow-x: auto;
+        white-space: pre;
+        color: var(--text-primary);
+      }
+
+      .status-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: var(--space-2);
+      }
+    </style>
+  </head>
+  <body class="mockup-screen">
+    <header class="screen-header">
+      <div class="screen-header-left">
+        <h1 id="api-title" class="screen-title">Sample Service API</h1>
+        <span id="api-version" class="badge badge-accent">v1.0.0 · OpenAPI 3.1</span>
+      </div>
+      <div class="row">
+        <span id="api-server" class="muted" style="font-family: var(--font-mono); font-size: 12px">
+          https://api.example.com/v1
+        </span>
+      </div>
+    </header>
+
+    <main class="api-container">
+      <!-- Offline File Loader (works over file:// without CORS) -->
+      <div id="api-dropzone" class="api-dropzone">
+        <div>
+          <strong style="font-size: var(--text-sm)">Visor OpenAPI local</strong>
+          <div id="api-source-label" class="muted" style="font-size: var(--text-xs)">
+            Mostrando contrato de ejemplo · Arrastra aquí tu <code>openapi.yaml</code> / <code>.json</code> o selecciónalo.
+          </div>
+        </div>
+        <div class="row">
+          <input
+            id="openapi-file-input"
+            type="file"
+            accept=".yaml,.yml,.json"
+            style="display: none"
+          />
+          <button type="button" id="btn-load-openapi" class="btn btn-primary">
+            Cargar openapi.yaml
+          </button>
+        </div>
+      </div>
+
+      <!-- SUB-STATE 1: ENDPOINTS LIST -->
+      <section data-state-view="endpoints" data-state-label="1. Endpoints">
+        <div id="endpoints-list" class="stack"></div>
+      </section>
+
+      <!-- SUB-STATE 2: SUCCESS PAYLOAD -->
+      <section data-state-view="payload-ok" data-state-label="2. Ejemplo 200 OK">
+        <div class="card stack">
+          <div class="row">
+            <div class="row" style="gap: 8px">
+              <span class="method-badge method-get">GET</span>
+              <span class="endpoint-path">/v1/items</span>
+            </div>
+            <span class="badge badge-success">200 OK · application/json</span>
+          </div>
+          <pre class="code-block">{
+  "data": [
+    {
+      "id": "itm_01",
+      "name": "Elemento de ejemplo #1",
+      "status": "active",
+      "updated_at": "2026-11-28T14:00:00Z"
+    }
+  ],
+  "meta": {
+    "total": 1,
+    "page": 1,
+    "per_page": 20
+  }
+}</pre>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 3: ERROR CONTRACT -->
+      <section data-state-view="payload-error" data-state-label="3. Contrato Error (4xx/5xx)">
+        <div class="stack">
+          <div class="card stack">
+            <div class="row">
+              <strong>400 Bad Request · Validación</strong>
+              <span class="badge badge-error">400</span>
+            </div>
+            <pre class="code-block">{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Uno o más campos son inválidos.",
+    "details": [
+      { "field": "name", "reason": "required" }
+    ]
+  }
+}</pre>
+          </div>
+
+          <div class="card stack">
+            <div class="row">
+              <strong>401 Unauthorized · Token ausente o expirado</strong>
+              <span class="badge badge-warning">401</span>
+            </div>
+            <pre class="code-block">{
+  "error": {
+    "code": "UNAUTHORIZED",
+    "message": "Token Bearer inválido o expirado."
+  }
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 4: RAW OPENAPI YAML -->
+      <section data-state-view="raw" data-state-label="4. OpenAPI Raw">
+        <div class="card stack">
+          <div class="row">
+            <strong>Fuente OpenAPI (YAML / JSON)</strong>
+            <span id="raw-badge" class="badge">sample-openapi.yaml</span>
+          </div>
+          <pre id="openapi-raw" class="code-block"></pre>
+        </div>
+      </section>
+    </main>
+
+    <script src="../mockup-shell.js"></script>
+    <script>
+      (function () {
+        "use strict";
+
+        const SAMPLE_YAML = [
+          "openapi: 3.1.0",
+          "info:",
+          "  title: Sample Service API",
+          "  version: 1.0.0",
+          "servers:",
+          "  - url: https://api.example.com/v1",
+          "paths:",
+          "  /items:",
+          "    get:",
+          "      summary: Listar elementos paginados",
+          "      responses:",
+          "        '200':",
+          "          description: Lista obtenida correctamente",
+          "        '401':",
+          "          description: No autorizado",
+          "    post:",
+          "      summary: Crear un nuevo elemento",
+          "      responses:",
+          "        '201':",
+          "          description: Elemento creado",
+          "        '400':",
+          "          description: Error de validación",
+          "  /items/{id}:",
+          "    get:",
+          "      summary: Obtener detalle de un elemento",
+          "      responses:",
+          "        '200':",
+          "          description: Detalle encontrado",
+          "        '404':",
+          "          description: No encontrado",
+          "    delete:",
+          "      summary: Eliminar elemento por ID",
+          "      responses:",
+          "        '204':",
+          "          description: Eliminado sin contenido",
+          "        '404':",
+          "          description: No encontrado",
+        ].join("\n");
+
+        const METHODS = new Set([
+          "get",
+          "post",
+          "put",
+          "patch",
+          "delete",
+          "options",
+          "head",
+        ]);
+
+        function cleanVal(raw) {
+          return (raw || "").trim().replace(/^['"]|['"]$/g, "");
+        }
+
+        /** Lightweight zero-dependency OpenAPI YAML/JSON extractor for preview */
+        function parseOpenApi(text) {
+          const trimmed = (text || "").trim();
+          if (trimmed.startsWith("{")) {
+            const doc = JSON.parse(trimmed);
+            const endpoints = [];
+            const paths = doc.paths || {};
+            Object.keys(paths).forEach(function (p) {
+              Object.keys(paths[p] || {}).forEach(function (m) {
+                if (!METHODS.has(m.toLowerCase())) return;
+                const op = paths[p][m] || {};
+                const responses = Object.keys(op.responses || {}).map(function (code) {
+                  return {
+                    code: code,
+                    description: (op.responses[code] && op.responses[code].description) || "",
+                  };
+                });
+                endpoints.push({
+                  method: m.toLowerCase(),
+                  path: p,
+                  summary: op.summary || op.operationId || "",
+                  responses: responses,
+                });
+              });
+            });
+            return {
+              title: (doc.info && doc.info.title) || "OpenAPI Spec",
+              version: (doc.info && doc.info.version) || "1.0.0",
+              server: (doc.servers && doc.servers[0] && doc.servers[0].url) || "",
+              endpoints: endpoints,
+            };
+          }
+
+          // Simple indentation-aware YAML extractor for info, servers & paths
+          const lines = text.split(/\r?\n/);
+          let section = "";
+          let currentPath = "";
+          let currentEndpoint = null;
+          let inResponses = false;
+          let currentResponse = null;
+
+          const result = {
+            title: "OpenAPI Spec",
+            version: "1.0.0",
+            server: "",
+            endpoints: [],
+          };
+
+          lines.forEach(function (line) {
+            if (!line.trim() || line.trim().startsWith("#")) return;
+            const indent = line.match(/^ */)[0].length;
+            const content = line.trim();
+
+            if (indent === 0) {
+              currentPath = "";
+              currentEndpoint = null;
+              inResponses = false;
+              if (content.startsWith("info:")) section = "info";
+              else if (content.startsWith("servers:")) section = "servers";
+              else if (content.startsWith("paths:")) section = "paths";
+              else section = "";
+              return;
+            }
+
+            if (section === "info") {
+              if (content.startsWith("title:")) result.title = cleanVal(content.slice(6));
+              if (content.startsWith("version:")) result.version = cleanVal(content.slice(8));
+            } else if (section === "servers") {
+              if (content.includes("url:") && !result.server) {
+                result.server = cleanVal(content.split("url:")[1]);
+              }
+            } else if (section === "paths") {
+              if (indent === 2 && content.endsWith(":")) {
+                currentPath = cleanVal(content.slice(0, -1));
+                currentEndpoint = null;
+                inResponses = false;
+              } else if (indent === 4 && content.endsWith(":")) {
+                const m = cleanVal(content.slice(0, -1)).toLowerCase();
+                if (METHODS.has(m) && currentPath) {
+                  currentEndpoint = {
+                    method: m,
+                    path: currentPath,
+                    summary: "",
+                    responses: [],
+                  };
+                  result.endpoints.push(currentEndpoint);
+                  inResponses = false;
+                }
+              } else if (currentEndpoint && indent === 6) {
+                if (content.startsWith("summary:")) {
+                  currentEndpoint.summary = cleanVal(content.slice(8));
+                  inResponses = false;
+                } else if (content.startsWith("responses:")) {
+                  inResponses = true;
+                  currentResponse = null;
+                } else {
+                  inResponses = false;
+                }
+              } else if (currentEndpoint && inResponses && indent === 8 && content.endsWith(":")) {
+                currentResponse = {
+                  code: cleanVal(content.slice(0, -1)),
+                  description: "",
+                };
+                currentEndpoint.responses.push(currentResponse);
+              } else if (currentResponse && indent >= 10 && content.startsWith("description:")) {
+                currentResponse.description = cleanVal(content.slice(12));
+              }
+            }
+          });
+
+          return result;
+        }
+
+        function escapeHtml(str) {
+          return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        }
+
+        function statusClass(code) {
+          if (/^2/.test(code)) return "badge-success";
+          if (/^4/.test(code)) return "badge-warning";
+          if (/^5/.test(code)) return "badge-error";
+          return "";
+        }
+
+        function buildCurl(server, method, path) {
+          const base = (server || "http://localhost:8080").replace(/\/+$/, "");
+          const cleanPath = path.startsWith("/") ? path : "/" + path;
+          const upper = method.toUpperCase();
+          const lines = ['curl -X ' + upper + ' "' + base + cleanPath + '" \\'];
+          lines.push('  -H "Accept: application/json"' + (["POST", "PUT", "PATCH"].includes(upper) ? " \\" : ""));
+          if (["POST", "PUT", "PATCH"].includes(upper)) {
+            lines.push('  -H "Content-Type: application/json" \\');
+            lines.push("  -d '{}'");
+          }
+          return lines.join("\n");
+        }
+
+        function copyText(text, btn) {
+          function done() {
+            const prev = btn.textContent;
+            btn.textContent = "✓ Copiado";
+            setTimeout(function () {
+              btn.textContent = prev;
+            }, 1400);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(fallback);
+          } else {
+            fallback();
+          }
+          function fallback() {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+              document.execCommand("copy");
+            } catch (_) {}
+            document.body.removeChild(ta);
+            done();
+          }
+        }
+
+        function renderSpec(rawText, fileName) {
+          const parsed = parseOpenApi(rawText);
+          document.getElementById("api-title").textContent = parsed.title;
+          document.getElementById("api-version").textContent = "v" + parsed.version;
+          document.getElementById("api-server").textContent = parsed.server || "local";
+          document.getElementById("raw-badge").textContent = fileName;
+          document.getElementById("openapi-raw").textContent = rawText;
+
+          const list = document.getElementById("endpoints-list");
+          if (parsed.endpoints.length === 0) {
+            list.innerHTML =
+              '<div class="state-panel"><h2>Sin endpoints detectados</h2><p>Revisa que el archivo tenga una sección <code>paths:</code> válida.</p></div>';
+            return;
+          }
+
+          list.innerHTML = parsed.endpoints
+            .map(function (ep, idx) {
+              const curlCmd = buildCurl(parsed.server, ep.method, ep.path);
+              const respHtml =
+                ep.responses.length > 0
+                  ? ep.responses
+                      .map(function (r) {
+                        return (
+                          '<span class="badge ' +
+                          statusClass(r.code) +
+                          '">' +
+                          escapeHtml(r.code) +
+                          (r.description ? " · " + escapeHtml(r.description) : "") +
+                          "</span>"
+                        );
+                      })
+                      .join("")
+                  : '<span class="muted">Sin respuestas documentadas</span>';
+
+              return (
+                '<details class="endpoint-card"' +
+                (idx === 0 ? " open" : "") +
+                ">" +
+                '<summary class="endpoint-summary">' +
+                '<div class="row" style="gap: 10px">' +
+                '<span class="method-badge method-' +
+                escapeHtml(ep.method) +
+                '">' +
+                escapeHtml(ep.method) +
+                "</span>" +
+                '<span class="endpoint-path">' +
+                escapeHtml(ep.path) +
+                "</span>" +
+                "</div>" +
+                '<span class="muted">' +
+                escapeHtml(ep.summary) +
+                "</span>" +
+                "</summary>" +
+                '<div class="endpoint-body stack">' +
+                '<div><div class="muted" style="font-size: 12px; font-weight: 600">Respuestas</div>' +
+                '<div class="status-pills">' +
+                respHtml +
+                "</div></div>" +
+                '<div><div class="row" style="margin-bottom: 6px">' +
+                '<span class="muted" style="font-size: 12px; font-weight: 600">cURL generado</span>' +
+                '<button type="button" class="btn btn-ghost" data-copy-curl="' +
+                idx +
+                '" style="font-size: 12px">Copiar cURL</button>' +
+                "</div>" +
+                '<pre class="code-block" data-curl-idx="' +
+                idx +
+                '">' +
+                escapeHtml(curlCmd) +
+                "</pre></div>" +
+                "</div>" +
+                "</details>"
+              );
+            })
+            .join("");
+
+          list.querySelectorAll("[data-copy-curl]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const i = btn.getAttribute("data-copy-curl");
+              const pre = list.querySelector('[data-curl-idx="' + i + '"]');
+              if (pre) copyText(pre.textContent, btn);
+            });
+          });
+        }
+
+        function handleFile(file) {
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            try {
+              renderSpec(String(reader.result || ""), file.name);
+              document.getElementById("api-source-label").textContent =
+                "Archivo cargado: " + file.name;
+            } catch (err) {
+              document.getElementById("api-source-label").textContent =
+                "No se pudo leer el archivo: " + err.message;
+            }
+          };
+          reader.readAsText(file);
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+          renderSpec(SAMPLE_YAML, "sample-openapi.yaml");
+
+          const fileInput = document.getElementById("openapi-file-input");
+          const loadBtn = document.getElementById("btn-load-openapi");
+          const dropzone = document.getElementById("api-dropzone");
+
+          loadBtn.addEventListener("click", function () {
+            fileInput.click();
+          });
+
+          fileInput.addEventListener("change", function () {
+            if (fileInput.files && fileInput.files[0]) {
+              handleFile(fileInput.files[0]);
+            }
+          });
+
+          dropzone.addEventListener("dragover", function (e) {
+            e.preventDefault();
+            dropzone.classList.add("is-dragover");
+          });
+          dropzone.addEventListener("dragleave", function () {
+            dropzone.classList.remove("is-dragover");
+          });
+          dropzone.addEventListener("drop", function (e) {
+            e.preventDefault();
+            dropzone.classList.remove("is-dragover");
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+              handleFile(e.dataTransfer.files[0]);
+            }
+          });
+
+          // If served via HTTP(S), try auto-loading ../specs/openapi.yaml
+          if (window.location.protocol.startsWith("http")) {
+            fetch("../specs/openapi.yaml")
+              .then(function (res) {
+                return res.ok ? res.text() : null;
+              })
+              .then(function (txt) {
+                if (txt) {
+                  renderSpec(txt, "../specs/openapi.yaml");
+                  document.getElementById("api-source-label").textContent =
+                    "Cargado automáticamente desde ../specs/openapi.yaml";
+                }
+              })
+              .catch(function () {
+                /* keep sample */
+              });
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
