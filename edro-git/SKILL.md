@@ -124,3 +124,22 @@ To safely update one, N, or all repositories on their current branches without t
   ```powershell
   powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/pull-repos.ps1" -Path "."
   ```
+
+---
+
+## 5. UTF-8 Encoding for PR/MR Titles & Descriptions (Windows PowerShell)
+
+On Windows PowerShell 5.1, passing non-ASCII characters (accents, `ñ`, `¿`, `¡`, emojis) inline inside a command string corrupts them into mojibake or replacement characters (`U+FFFD`) when creating or updating GitHub PRs / GitLab MRs.
+
+- **Never inline non-ASCII PR/MR bodies in PowerShell command strings**: Always write the Markdown body to a temporary/scratch UTF-8 file first (e.g., via `write_file`).
+- **When using `gh` / `glab` CLIs**: Pass the file via `--body-file <path>` (`gh`) or `--description` read as UTF-8.
+- **When calling GitHub / GitLab REST APIs from PowerShell**:
+  1. Read the file explicitly as UTF-8:
+     ```powershell
+     $prBody = [System.IO.File]::ReadAllText("<path>", [System.Text.Encoding]::UTF8)
+     ```
+  2. Encode the JSON payload as UTF-8 bytes and set `charset=utf-8`:
+     ```powershell
+     -Body ([System.Text.Encoding]::UTF8.GetBytes($payload)) -ContentType "application/json; charset=utf-8"
+     ```
+  3. Verify the API response contains no replacement character (`$res.body -match [char]0xFFFD` must be `False`).
