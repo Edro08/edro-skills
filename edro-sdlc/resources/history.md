@@ -4,6 +4,6 @@
 
 ## YYYY-MM-DD — Fase 0: Inicialización de contexto
 - **Detalle de cambios ([`AGENTS.md`](../../AGENTS.md))**:
-  - Creación de estructura base de contexto y especificaciones en `agents/`.
+  - Inicialización de estructura base de contexto en `AGENTS.md` y `agents/context/` (y especificaciones en `docs/specs/` cuando aplique).
 - **Verificación**:
   - Estructura validada sin rutas absolutas de host.
