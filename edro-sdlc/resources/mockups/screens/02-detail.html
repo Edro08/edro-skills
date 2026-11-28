@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light" data-state="default">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>02 · Detail</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../mockup-shell.css" />
+  </head>
+  <body class="mockup-screen">
+    <header class="screen-header">
+      <div class="screen-header-left">
+        <a class="btn btn-ghost" href="01-home.html">← Volver</a>
+        <h1 class="screen-title">Detalle</h1>
+      </div>
+      <span class="badge badge-success">Activo</span>
+    </header>
+
+    <main class="screen-main">
+      <!-- SUB-STATE 1: DEFAULT -->
+      <section data-state-view="default" data-state-label="1. Vista Detalle">
+        <div class="stack">
+          <div class="card stack">
+            <div class="row">
+              <strong style="font-size: 1.125rem">Elemento de ejemplo #1</strong>
+              <span class="badge badge-accent">ID-001</span>
+            </div>
+            <p class="muted" style="margin: 0">
+              Nota cómo al cambiar a esta pantalla la barra superior de sub-acciones cambia automáticamente a las acciones propias de Detalle.
+            </p>
+          </div>
+
+          <div class="card stack">
+            <strong>Metadatos</strong>
+            <div class="row">
+              <span class="muted">Responsable</span>
+              <span>Equipo Producto</span>
+            </div>
+            <div class="row">
+              <span class="muted">Última actualización</span>
+              <span>Hoy · 14:30</span>
+            </div>
+          </div>
+
+          <div class="row">
+            <button type="button" class="btn" data-set-state="confirm-delete">
+              Eliminar...
+            </button>
+            <a class="btn btn-primary" href="01-home.html">Guardar cambios</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 2: CONFIRM DELETE (OVERLAY) -->
+      <div
+        class="mockup-overlay"
+        data-state-view="confirm-delete"
+        data-state-label="2. Confirmar borrado"
+        data-state-overlay="true"
+      >
+        <div class="mockup-sheet stack">
+          <div class="mockup-sheet-handle"></div>
+          <strong>¿Eliminar este elemento?</strong>
+          <p class="muted" style="margin: 0">
+            Esta acción no se puede deshacer. Ejemplo de diálogo de confirmación como sub-acción contextual.
+          </p>
+          <div class="row">
+            <button type="button" class="btn" data-set-state="default">Cancelar</button>
+            <a class="btn btn-primary" href="01-home.html" style="background: var(--status-error); border-color: var(--status-error)">
+              Sí, eliminar
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-STATE 3: LOADING -->
+      <section data-state-view="loading" data-state-label="3. Cargando">
+        <div class="card stack">
+          <div class="skeleton" style="height: 24px; width: 60%"></div>
+          <div class="skeleton" style="height: 14px; width: 100%"></div>
+          <div class="skeleton" style="height: 14px; width: 85%"></div>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 4: ERROR -->
+      <section data-state-view="error" data-state-label="4. No encontrado (404)">
+        <div class="state-panel state-panel-error">
+          <span class="badge badge-error">404 / Error</span>
+          <h2>No encontramos este elemento</h2>
+          <p>
+            Es posible que haya sido eliminado o que no tengas permisos para verlo.
+          </p>
+          <a class="btn" href="01-home.html">Volver a Home</a>
+        </div>
+      </section>
+    </main>
+
+    <nav class="screen-footer-nav" aria-label="Navegación inferior">
+      <a class="nav-tab" href="01-home.html">Home</a>
+      <a class="nav-tab is-active" href="02-detail.html">Detail</a>
+    </nav>
+
+    <script src="../mockup-shell.js"></script>
+  </body>
+</html>

@@ -277,7 +277,7 @@ Use **Docs Mode** when the user wants documentation or mockups generated **witho
 | :--- | :--- | :--- |
 | **Role Prompts** | [`roles/`](roles/) | `product.md`, `design.md`, `tech-lead.md`, `dev.md`, `qa.md`, `security.md` |
 | **Portability Rules** | [references/portability.md](references/portability.md) | Path-agnostic rules and audit remediation |
-| **Templates** | [`resources/`](resources/) | `AGENTS.template.md`, `prd.md`, `design.md`, `architecture.md`, `history.md`, `fases.md`, `code-review.md`, `qa-report.md`, `security-report.md` |
+| **Templates** | [`resources/`](resources/) | `AGENTS.template.md`, `prd.md`, `design.md`, `architecture.md`, `history.md`, `fases.md`, `code-review.md`, `qa-report.md`, `security-report.md`, [`mockups/`](resources/mockups/) |
 | **Audit Scripts** | [scripts/audit-paths.ps1](scripts/audit-paths.ps1), [scripts/audit-paths.sh](scripts/audit-paths.sh) | Automated host-path scanners |
 
 ### Scaffolding Mapping (Target Path ← Template)
@@ -287,6 +287,7 @@ Use **Docs Mode** when the user wants documentation or mockups generated **witho
 | `AGENTS.md` | [resources/AGENTS.template.md](resources/AGENTS.template.md) | Orchestrator | Copy as repo root `AGENTS.md`; update when repo-wide specs or agent contracts change. |
 | `docs/specs/prd.md` | [resources/prd.md](resources/prd.md) | `product` | Created/updated in Step 1 (or Docs Mode). |
 | `docs/specs/design.md` | [resources/design.md](resources/design.md) | `design` | Created/updated in Step 2 (or Docs Mode) alongside mockups in `docs/mockups/` & contracts in `docs/specs/`. |
+| `docs/mockups/*` | [`resources/mockups/`](resources/mockups/) | `design` | Copy base shell (`index.html`, `tokens.css`, `mockup-shell.css`, `mockup-shell.js`) + create only project-applicable `screens/NN-*.html` per [roles/design.md](roles/design.md). |
 | `docs/specs/architecture.md` | [resources/architecture.md](resources/architecture.md) | `tech-lead` | Updated in Step 3 (or Docs Mode) and consolidated at `Gate 3`. |
 | `agents/context/fases.md` | [resources/fases.md](resources/fases.md) | `tech-lead` / `dev` | Track `🟢` / `🟡` / `⚪`; consolidated at `Gate 3` and closed in Step 8. |
 | `agents/context/code-review.md` | [resources/code-review.md](resources/code-review.md) | `tech-lead` | Active log during Step 5 + `Gate 3`; marked `STATUS: PASS` on approval. |

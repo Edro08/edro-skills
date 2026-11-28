@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-theme-locked="dark" data-state="menu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>03 · Terminal TUI</title>
+    <link rel="stylesheet" href="../tokens.css" />
+    <link rel="stylesheet" href="../mockup-shell.css" />
+  </head>
+  <body class="mockup-screen mockup-tui">
+    <div class="tui-window-bar">
+      <span>&gt;_ cli-tool v2.0</span>
+      <span class="tui-dots" aria-hidden="true">
+        <span class="tui-dot"></span>
+        <span class="tui-dot"></span>
+        <span class="tui-dot"></span>
+      </span>
+    </div>
+
+    <main class="tui-body">
+      <!-- SUB-STATE 1: MAIN MENU -->
+      <section data-state-view="menu" data-state-label="1. Menú Principal">
+        <div class="tui-title">CLI Tool v2.0</div>
+        <hr class="tui-divider" />
+        <div class="tui-prompt">¿Qué deseas hacer hoy?</div>
+        <div class="tui-menu">
+          <button type="button" class="tui-menu-item is-selected" style="background:none;border:none;text-align:left" data-set-state="form">
+            &gt; Numerar archivos en serie (001, 002...)
+          </button>
+          <button type="button" class="tui-menu-item" style="background:none;border:none;text-align:left" data-set-state="form">
+            &nbsp;&nbsp;Buscar y reemplazar / Prefijos / Sufijos
+          </button>
+          <button type="button" class="tui-menu-item" style="background:none;border:none;text-align:left" data-set-state="progress">
+            &nbsp;&nbsp;Ejecutar lote directo (ver progreso)
+          </button>
+          <a class="tui-menu-item" href="01-home.html">&nbsp;&nbsp;Salir (volver a Home)</a>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 2: FORM -->
+      <section data-state-view="form" data-state-label="2. Formulario">
+        <div class="tui-title">CLI Tool v2.0 &gt; <span>Numerar Archivos en Serie</span></div>
+        <hr class="tui-divider" />
+        <div class="tui-field is-focused">
+          Carpeta:<span class="tui-caret">&gt;</span><span class="tui-val">.</span>
+        </div>
+        <div class="tui-field">
+          Filtrar por extensión (opcional):&gt; <span class="tui-placeholder">ej. .jpg o vacío para todos</span>
+        </div>
+        <div class="tui-field">
+          Número inicial:&gt; <span class="tui-val">1</span>
+        </div>
+        <div class="tui-field">
+          ¿Renombrar in-place (misma carpeta)? Yes <span class="tui-pill">No</span>
+        </div>
+        <div class="tui-field">
+          Subcarpeta de destino:&gt; <span class="tui-val">temp</span>
+        </div>
+        <div style="margin-top: 14px; display: flex; gap: 10px">
+          <button type="button" class="tui-pill" style="border:none;padding:4px 10px" data-set-state="progress">Enter · Ejecutar</button>
+          <button type="button" class="tui-pill" style="border:none;padding:4px 10px;background:#334155" data-set-state="menu">Esc · Volver</button>
+        </div>
+      </section>
+
+      <!-- SUB-STATE 3: PROGRESS -->
+      <section data-state-view="progress" data-state-label="3. Procesando">
+        <div class="tui-title">CLI Tool v2.0 &gt; <span>Ejecutando Lote</span></div>
+        <hr class="tui-divider" />
+        <div class="tui-prompt">⠋ Procesando archivos en lote...</div>
+        <div class="tui-field">Analizados: <span class="tui-val">42 / 120</span></div>
+        <div class="tui-field">Progreso: <span style="color: #4ade80">[████████░░░░░░░░░░░░] 35%</span></div>
+      </section>
+
+      <!-- SUB-STATE 4: ERROR -->
+      <section data-state-view="error" data-state-label="4. Error">
+        <div class="tui-title">CLI Tool v2.0 &gt; <span>Error</span></div>
+        <hr class="tui-divider" />
+        <div style="color: #f87171; font-weight: 700; margin-bottom: 8px">✖ Error: permiso denegado al escribir en destino</div>
+        <div class="tui-field">Ruta: <span class="tui-val">./output</span> · Exit code: <span style="color: #f87171">1</span></div>
+      </section>
+
+      <hr class="tui-divider" style="margin-top: 20px" />
+      <div class="tui-keys">
+        <span><strong>↑/↓</strong> Navigate</span>
+        <span>•</span>
+        <span><strong>←/→</strong> Toggle</span>
+        <span>•</span>
+        <span><strong>Enter</strong> Submit</span>
+        <span>•</span>
+        <span><strong>Esc</strong> Back</span>
+      </div>
+    </main>
+
+    <script src="../mockup-shell.js"></script>
+  </body>
+</html>
