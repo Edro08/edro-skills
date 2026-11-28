@@ -4,8 +4,8 @@ Canonical usage patterns and verified interfaces for Edro's shared cross-cutting
 
 ## Core Integration Rules
 
-1. **No Duplication**: Whenever `github.com/edro08/go-utils` is in `go.mod`, use its packages instead of re-implementing config loaders, `slog` wrappers, CORS headers, JWT helpers, or AES/RSA primitives under `kit/` or `internal/`.
-2. **Interface Injection**: Inject `config.IConfig`, `logger.ILogger`, and `cors.CorsMiddleware` into handlers, use cases, and adapters—never concrete struct pointers (`*config.Config`, `*logger.Logger`, `*cors.Cors`).
+1. **No Duplication**: Whenever `github.com/edro08/go-utils` is in `go.mod`, use its packages instead of re-implementing config loaders, `slog` wrappers, CORS headers, JWT helpers, AES/RSA primitives, or HTTP REST/SOAP clients under `kit/` or `internal/`.
+2. **Interface Injection**: Inject `config.IConfig`, `logger.ILogger`, `cors.CorsMiddleware`, `rest.IClient`, and `soap.IClient` into handlers, use cases, and adapters—never concrete struct pointers (`*config.Config`, `*logger.Logger`, `*cors.Cors`, `*rest.Client`, `*soap.Client`).
 3. **Composition Root Setup**: Instantiate concrete instances only in `cmd/main.go` or `cmd/app`.
 
 ---
@@ -182,4 +182,49 @@ Stateless helpers; never hardcode keys or IVs in source code.
 
   ciphertext, err := rsa.Encrypt(pubKey, plaintext)
   decrypted, err := rsa.Decrypt(privKey, ciphertext)
+  ```
+
+---
+
+## 6. HTTP Clients (`github.com/edro08/go-utils/client/rest` & `client/soap`)
+
+Concurrency-safe fluent HTTP clients sharing a single `*http.Client` connection pool; each `R(ctx)` builds an isolated `*Request`. Both support `Timeout`, custom `Transport` (`http.RoundTripper`), `Middlewares` (`func(http.RoundTripper) http.RoundTripper`), optional `Logger` (`logger.ILogger`), and `MaxBodySize`.
+
+- **REST (`client/rest` — inject as `rest.IClient`)**:
+  ```go
+  c := rest.New(rest.Options{
+  	Timeout:     10 * time.Second,
+  	Logger:      log,
+  	Middlewares: []rest.Middleware{traceMiddleware},
+  })
+
+  var out UserResponse
+  var apiErr ErrorResponse
+  resp, err := c.R(ctx).
+  	SetURL("https://api.example.com/v1/users").
+  	SetBearerToken(token).
+  	SetQueryParam("active", "true").
+  	SetBody(payload). // or SetFormData / SetMultipartFormData + SetFile
+  	SetResult(&out).
+  	SetError(&apiErr).
+  	Post()
+  ```
+- **SOAP (`client/soap` — inject as `soap.IClient`, supports SOAP 1.1 & 1.2 + `<Fault>` parsing)**:
+  ```go
+  c := soap.New(soap.Options{
+  	Version:     soap.Version11, // or soap.Version12
+  	Timeout:     15 * time.Second,
+  	Logger:      log,
+  	Middlewares: []soap.Middleware{traceMiddleware},
+  })
+
+  var out GetBalanceResponse
+  resp, err := c.R(ctx).
+  	SetURL("https://legacy.example.com/Service.asmx").
+  	SetAction("http://tempuri.org/GetBalance").
+  	SetSOAPHeaders(authHeader, traceHeader). // or SetSOAPHeader(authHeader)
+  	SetBody(GetBalanceRequest{AccountID: "123"}). // or SetRawEnvelope(xmlBytes)
+  	SetResult(&out).
+  	Send()
+  // Check SOAP faults with errors.Is(err, soap.ErrFault) and errors.As(err, &faultErr)
   ```
