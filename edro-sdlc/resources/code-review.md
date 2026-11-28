@@ -2,7 +2,7 @@
 
 - **Date**: YYYY-MM-DD
 - **Active Branch**: `<branch-name>`
-- **Autonomous Review Cycle (`review_retry_count`)**: `0 / 2` *(resets to `0` on each `Gate 3` consultant request)*
+- **Autonomous Review Cycle**: `Initial` *(or `Retry #1` / `Retry #2` — max 2 retries; resets to `Initial` on each `Gate 3` consultant request)*
 - **Scope Reviewed**: `docs/specs/architecture.md`, `docs/specs/design.md`, `docs/specs/prd.md`, `agents/context/fases.md`, diff
 
 ## 1. Tech Lead Autonomous Review (`Step 5.1`)
@@ -20,7 +20,7 @@
 ---
 
 ## 2. Gate 3 — Tech Lead Consultant Iterations (`Step 5.2`, `N` rounds)
-> Record every change, fix, or refactor requested by the human Tech Lead Consultant during `Gate 3`. Each new consultant request resets `review_retry_count = 0`.
+> Record every change, fix, or refactor requested by the human Tech Lead Consultant during `Gate 3`. Each new consultant request resets the autonomous review cycle to `Initial`.
 
 ### Iteration #1 *(if applicable)*
 - **Consultant Request**: ...
