@@ -28,7 +28,7 @@ edro-skills/
 │   └── scripts/      # fetch-branches, switch-branches, pull-repos, clean-branches, bulk-branch-mr (.ps1 + .md)
 ├── edro-dev-go/
 │   ├── SKILL.md
-│   ├── ref/          # Convenciones y patrones de Go
+│   ├── references/   # Arquitectura, SOLID, reglas por capa (layers/), testing y go-utils
 │   └── scripts/      # fix-go-vulns, test-go-repos (.ps1 + .md)
 └── edro-workspace/
     ├── SKILL.md
