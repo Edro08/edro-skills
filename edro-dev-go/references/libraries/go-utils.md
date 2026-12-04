@@ -36,15 +36,20 @@ port := cfg.GetInt("server.port")
 name := cfg.GetString("server.name")
 enabled := cfg.GetBool("features.metrics")
 ratio := cfg.GetFloat("limits.ratio")
+timeout := cfg.GetDuration("inventory.timeout")
+
+// Fallback variants (avoid writing custom parse*OrDefault helpers):
+invTimeout := cfg.GetDurationOr("inventory.timeout", 5*time.Second) // also GetStringOr, GetIntOr, GetFloatOr, GetBoolOr
 
 endpoints := cfg.GetMapString("server.health.endpoints") // also GetMap, GetMapInt, GetMapFloat, GetMapBool
 origins := cfg.GetSliceString("cors.allowedOrigins")     // also GetSlice, GetSliceInt, GetSliceFloat, GetSliceBool
 
-if cfg.HasKey("server.health.endpoints", config.Map) { // config.Map, config.Slice, or "" for any key
+if cfg.HasKey("server.health.endpoints", config.Map) { // config.Map, config.Slice, or "" for any key; also cfg.Has(key)
 	keys := cfg.GetKeys("server.health.endpoints")
 	_ = keys
 }
 
+_ = cfg.Unmarshal("server", &serverCfg)
 _ = cfg.Set("app.version", "1.2.0")
 ```
 

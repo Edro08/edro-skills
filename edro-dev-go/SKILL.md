@@ -2,23 +2,24 @@
 name: edro-dev-go
 description: >-
   Edro's Go development conventions, hexagonal microservice architecture
-  (ports & flat adapters), .golangci.yaml linting rules, go-utils integration
-  patterns, error handling, concurrency, and testing standards (go-sqlmock,
-  httptest, coverage). Use when creating, refactoring, reviewing, or testing Go
-  modules, CLI tools, MCP servers, or backend services.
+  (ports & flat adapters), SOLID principles in idiomatic Go, .golangci.yaml
+  linting rules, shared library integration patterns, error handling,
+  concurrency, and testing standards (go-sqlmock, httptest, coverage). Use when
+  creating, refactoring, reviewing, or testing Go modules, CLI tools, MCP
+  servers, or backend services.
 ---
 
 # Edro Go Development Standards
 
-Base skill defining idiomatic Go engineering practices, hexagonal microservice boundaries (*Ports & Adapters*), testing conventions, and `github.com/edro08/go-utils` integration for projects developed with Edro.
+Base skill defining idiomatic Go engineering practices, hexagonal microservice boundaries (*Ports & Adapters*), testing conventions, and shared library integration guides for projects developed with Edro.
 
 ---
 
 ## Core Go Pillars
 
-1. **Idiomatic & Simple Go**: Prefer standard library solutions (`net/http`, `database/sql`, `log/slog`, `errors`, `context`) and `github.com/edro08/go-utils` (when present in `go.mod`) over heavy frameworks or redundant wrappers.
-2. **Hexagonal Boundaries (`ports` + flat `adapters`)**: Keep `cmd/` restricted to lifecycle and dependency wiring (`cmd/app` Composition Root); keep `domain` pure; organize concrete implementations flat under `adapters/{handler, storage, client, messaging}` without `in/`/`out/` nesting ([ref/conventions.md](ref/conventions.md)).
-3. **Explicit Error & Linter Discipline**: Wrap errors with context (`fmt.Errorf("...: %w", err)`), keep messages lowercase, and honor `.golangci.yaml` limits (`revive`, `staticcheck`, `gosec`) without bypassing rules.
+1. **Idiomatic & Simple Go**: Prefer standard library solutions (`net/http`, `database/sql`, `log/slog`, `errors`, `context`) and documented libraries under `references/libraries/` (when present in `go.mod`) over heavy frameworks or redundant wrappers.
+2. **Hexagonal Boundaries & SOLID in Go**: Restrict `cmd/` to lifecycle and dependency wiring (`cmd/app`), keep `domain` pure, organize adapters flat under `adapters/`, and apply SOLID idiomatically via small consumer-side interfaces and composition ([references/architecture.md](references/architecture.md)).
+3. **Explicit Error & Linter Discipline**: Use sentinel errors split by ownership (`domain/model/errors.go` vs. `kit/errs/errors.go`), wrap with `%w`, keep messages lowercase, and honor `.golangci.yaml` limits (`revive`, `staticcheck`, `gosec`) without bypassing rules ([references/errors.md](references/errors.md)).
 4. **Context & Resource Lifecycle**: Propagate `context.Context` as the first parameter on I/O, DB, and network calls; use `t.Context()` in tests; coordinate graceful shutdown across HTTP servers and `sync.WaitGroup` workers.
 5. **Path-Agnostic & Portable**: Never hardcode host paths; resolve runtime paths from `os.Executable()`, flags, env vars, or relative config paths.
 
@@ -39,39 +40,37 @@ go test ./... -coverprofile=coverage.out
 
 ---
 
-## Bulk Go Vulnerability Audit & Remediation
+## Bulk Repo Scripts (Multi-Service)
 
-When the user asks to scan or fix Go vulnerabilities across multiple services/repositories:
+Run bundled PowerShell scripts via `powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/<script>"`. Read the script's `.md` guide on demand for flags and examples:
 
-1. Run the bundled PowerShell script (defaults to `-Audit` mode and writes `go-vulns-report.md` to minimize token usage):
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/fix-go-vulns.ps1" -Path "." -Audit
-   ```
-2. Add `-Fix` to automatically upgrade vulnerable third-party dependencies with a `fixed_version` (`go get` + `go mod tidy`), run `go vet` / `go test`, and re-scan:
-   - `-FixStdlib`: also upgrade `go@<fixed_version>` when `govulncheck` reports `stdlib` vulnerabilities.
-   - `-GoVersion <ver>`: run `go mod tidy -go=<ver>` across matching repos to pin/bump the Go directive.
-   - `-UpgradeAll`: run `go mod tidy` + `go get -u ./...` + `go mod tidy` instead of surgical dependency upgrades.
-   - `-Services svc-1,svc-2`: target specific Go service folders.
-   - `-InstallTool`: auto-install `govulncheck` if not present.
-   - `-Race` / `-SkipTests`: control test verification after upgrading.
-   - `-OutFile <path.md>` / `-Console`: customize report output.
-3. Never auto-commit or push changes; follow `edro-git` for branch and commit confirmation.
+| Task | Script | Docs |
+| --- | --- | --- |
+| Audit or remediate vulnerabilities (`govulncheck`) across Go repos | `scripts/fix-go-vulns.ps1` | [scripts/fix-go-vulns.md](scripts/fix-go-vulns.md) |
+| Run `go vet` + `go test` across Go repos and generate a Markdown report | `scripts/test-go-repos.ps1` | [scripts/test-go-repos.md](scripts/test-go-repos.md) |
 
----
-
-## Bulk Go Verification (`go vet` + `go test`)
-
-When the user asks to run `go vet` and `go test` across multiple Go services:
-
-1. Run the bundled PowerShell script (writes `go-tests-report.md` with summary table and failure details only for failed services):
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/test-go-repos.ps1" -Path "."
-   ```
-2. Optional flags: `-Race` (`go test -race ./...`), `-SkipVet`, `-Services svc-1,svc-2`, `-OutFile <path.md>`, `-Console`, `-Depth 2`.
+- Never auto-commit or push changes; follow `edro-git` for branch and commit confirmation.
 
 ---
 
 ## Reference Guides (Load on Demand)
 
-- [ref/conventions.md](ref/conventions.md): Hexagonal package layout (`domain/ports` + flat `adapters/{handler, storage, client, messaging}`), `.golangci.yaml` rules, lifecycle/shutdown patterns, `go-sqlmock` & `httptest` rules, and coverage hygiene.
-- [ref/go-utils.md](ref/go-utils.md): Verified interfaces and usage patterns for `github.com/edro08/go-utils` (`config.IConfig`, `logger.ILogger`, `cors.CorsMiddleware`, `jwt`, and `cipher/{aesgcm,aescbc,rsa}`). Read whenever `go-utils` appears in `go.mod`.
+### Core & Layers
+
+- [references/architecture.md](references/architecture.md): Hexagonal package layout (`domain/ports` + flat `adapters/{handler, storage, client/<service>, messaging}`), **SOLID** principles in Go, `.golangci.yaml` rules, and logging/lifecycle patterns.
+- [references/errors.md](references/errors.md): Sentinel error taxonomy & locations (`domain/model/errors.go` vs. `kit/errs/errors.go`), cross-layer wrapping flow, templates, and HTTP status mapping.
+- [references/layers/domain.md](references/layers/domain.md): Purity rules, aggregate constructors, invariants, sentinel errors, and segregated `domain/ports`.
+- [references/layers/application.md](references/layers/application.md): Use-case package layout (`application/<usecase>`), `Options` constructors, orchestration, and compensation rules.
+- [references/layers/adapters/handler.md](references/layers/adapters/handler.md): Inbound protocol handlers (`http/`, `grpc/`), DTO pairing, input hardening, and error mapping.
+- [references/layers/adapters/storage.md](references/layers/adapters/storage.md): Owned storage adapters (`mysql/`, `postgres/`, `memory/`, `redis/`, `s3/`), one repo per table/resource, SQL logging, and Canonical Storage Skeleton.
+- [references/layers/adapters/client.md](references/layers/adapters/client.md): Service-scoped outbound clients (`client/<service>/`), REST/SOAP logging, error translation, and Canonical Client Skeleton.
+- [references/layers/adapters/messaging.md](references/layers/adapters/messaging.md): Broker producers & consumers (`kafka/`, `rabbitmq/`, `pubsub/`).
+- [references/testing.md](references/testing.md): Table-driven tests, `t.Context()`, `httptest`, `go-sqlmock` expectations, and coverage hygiene.
+
+### Libraries (`references/libraries/`)
+
+Load only when the corresponding module appears in `go.mod`:
+
+| Module (`go.mod`) | Guide | Scope |
+| --- | --- | --- |
+| `github.com/edro08/go-utils` | [references/libraries/go-utils.md](references/libraries/go-utils.md) | `config`, `logger`, `cors`, `jwt`, `cipher`, `client/{rest,soap}` |
