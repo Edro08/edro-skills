@@ -6,7 +6,7 @@ Canonical usage patterns and verified interfaces for Edro's shared cross-cutting
 
 1. **No Duplication**: Whenever `github.com/edro08/go-utils` is in `go.mod`, use its packages instead of re-implementing config loaders, `slog` wrappers, CORS headers, JWT helpers, AES/RSA primitives, or HTTP REST/SOAP clients under `kit/` or `internal/`.
 2. **Interface Injection**: Inject `config.IConfig`, `logger.ILogger`, `cors.CorsMiddleware`, `rest.IClient`, and `soap.IClient` into handlers, use cases, and adapters—never concrete struct pointers (`*config.Config`, `*logger.Logger`, `*cors.Cors`, `*rest.Client`, `*soap.Client`).
-3. **Composition Root Setup**: Instantiate concrete instances only in `cmd/main.go` or `cmd/app`.
+3. **Composition Root Setup**: Instantiate shared concrete instances (`config`, `logger`, `rest`, `soap`, `cors`) once in `cmd/main.go` or `cmd/bootstrap/*` (owning their lifecycle/shutdown) and inject them into `cmd/app` via `app.Options`.
 
 ---
 

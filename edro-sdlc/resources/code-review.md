@@ -33,4 +33,4 @@
 - **Approved at `Gate 3`**: Pending / Yes (`YYYY-MM-DD`)
 - **Consolidated into `architecture.md` & `fases.md`**: Pending / Done
 - **Verdict**:
-`STATUS: PASS` *(or `STATUS: FAIL` / `STATUS: IN_PROGRESS`)*
+`STATUS: IN_PROGRESS` *(set to `STATUS: PASS` ONLY in `Step 5.3` after `Gate 3` approval and consolidation; use `STATUS: FAIL` while blocking findings remain)*
