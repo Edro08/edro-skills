@@ -25,7 +25,7 @@ Rules for inbound protocol adapters (`http/`, `grpc/`, `soap/`, `graphql/`).
   - Reject unknown fields via `dec.DisallowUnknownFields()` when strict payloads apply.
   - Reject trailing JSON data after the primary object (`dec.Decode(&struct{}{})` must return `io.EOF`; otherwise return `400 Bad Request`).
   - Map `*http.MaxBytesError` (`errors.As`) to `413 Request Entity Too Large` and malformed/unknown-field/trailing payloads to `400 Bad Request`, logging decode rejections at `WarnCtx`.
-- **Traceability (`CtxTraceID`)**: At the entry of every inbound handler method, attach a per-request trace ID via `ctx := context.WithValue(r.Context(), constants.CtxTraceID, utils.NewUUID())` (or propagate an incoming trace header when required) so every downstream `*Ctx` log across `handler`, `application`, `storage`, and `client` shares the same `traceID`.
+- **Traceability (`CtxTraceID` & `X-Trace-ID`)**: At the entry of every inbound handler method (or shared HTTP middleware), read `X-Trace-ID` from the incoming request headers (generating one via `utils.NewUUID()` if absent/blank), attach it to `ctx` via `context.WithValue(r.Context(), constants.CtxTraceID, traceID)`, and echo `X-Trace-ID` on the response header so clients and every downstream `*Ctx` log across `handler`, `application`, `storage`, and `client` share the same `traceID`.
 - **Swagger / OpenAPI annotations**: Document every HTTP handler endpoint with `swag` godoc annotations (`@Summary`, `@Description`, `@Tags`, `@Accept`/`@Produce`, `@Param`, `@Success`, `@Failure`, `@Router`) referencing the exported `handler_dto.go` request/response structs and every mapped HTTP status code.
 - **Standard Handler Logging & Error Mapping**:
   1. `InfoCtx` on entry (`constants.LogStarted` + safe identifiers).

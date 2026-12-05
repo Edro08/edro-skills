@@ -10,8 +10,10 @@ For backend microservices (such as projects derived from `go-template`), enforce
 
 ```text
 cmd/
-├── main.go                       # Root context, OS signals, config/logger boot, HTTP server & graceful shutdown
-└── app/                          # Composition Root (sole place assembling concrete implementations)
+├── main.go                       # Thin entry point: calls bootstrap.Run()
+└── bootstrap/
+    ├── bootstrap.go              # Signals, config/logger boot, shared pools, HTTP server & graceful shutdown
+    └── app/                      # Composition Root (app.go, common.go, <context>.go — sole wiring package)
 
 internal/
 ├── health/                       # Liveness, readiness, and startup probes
@@ -29,7 +31,9 @@ internal/
 
 kit/
 ├── constants/                    # Stable cross-cutting technical constants (not domain values)
-└── utils/                        # Small generic technical helpers (never duplicate `go-utils`)
+├── errs/                         # Cross-cutting technical sentinel errors
+├── client/                       # Optional: custom generic technical clients (rest/, soap/, ssh/, aws/ — zero business logic)
+└── utils/                        # Small generic technical helpers (stdlib + kit/errs only)
 ```
 
 ### Mandatory Dependency & Role Rules
@@ -40,8 +44,8 @@ kit/
   - `adapters/storage`: Persists or reads owned data/objects (`mysql/`, `postgres/`, `memory/`, `s3/`, `redis/`) implementing a storage port (one repository per table/resource for SRP/OCP).
   - `adapters/client/<service>`: Consumes an external third-party or remote service organized **by service** (e.g., `client/inventory/`), choosing REST/SOAP/gRPC internally to avoid package name collisions and isolate DTOs.
   - `adapters/messaging`: Broker producers and consumers; consumers delegate business rules to application use cases.
-- **`cmd/main.go` / `cmd/bootstrap/*` & `cmd/app` (Composition Root)**: Initialize shared infrastructure resources **once** in `cmd/main.go` (or `cmd/bootstrap/*`, depending on project structure) — config, logger, DB connection pools, shared HTTP/SOAP client pools — own their graceful shutdown (`defer`/`Close` in `serverStop`), and pass them via `app.Options` into `cmd/app`. Never open DB pools (`sql.Open`) or create shared transport clients (`rest.New`/`soap.New`) inside `cmd/app/`. `cmd/app` is the sole package allowed to wire concrete `adapters` into `application` use cases and `handler` routes (split per bounded context, e.g., `cmd/app/orders.go`, invoked from `Initializer`); write each module function (`Orders(ao)`) as a **flat top-down orchestrator** (adapters → use cases → handler + explicit route registration on the mux) without nested helper-calling-helper chains, failing fast on missing config keys or dependencies instead of wiring `nil`. In `Initializer`, initialize **all business modules before** marking startup/readiness probes ready (`MarkStartupReady()`).
-- **`kit`**: Technical-only packages; must never import `internal`. Keep `kit/utils/` strictly limited to stdlib + `kit/errs` (never import transport clients, DB drivers, or loggers). Split helpers by topic (`validate.go`, `http.go`, `uuid.go`), avoid unnecessary `reflect` when an explicit `Missing bool` check suffices, and redact sensitive headers (`authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`) in HTTP header sanitizers. (If service-wide infrastructure grows beyond simple helpers, prefer `internal/platform/` over bloating `kit/`).
+- **`cmd/main.go` / `cmd/bootstrap/` & `cmd/bootstrap/app/` (Composition Root)**: See [layers/cmd.md](layers/cmd.md). Initialize shared infrastructure resources **once** in `cmd/bootstrap/bootstrap.go` (or `cmd/main.go` in flatter repos) — config, logger, DB connection pools, shared HTTP/SOAP client pools — own their LIFO graceful shutdown (`sc.closers`), and pass them via `app.Options` into `app/`. Never open DB pools (`sql.Open`) or create shared transport clients (`rest.New`/`soap.New`) inside `app/`. Wire each bounded context in an unexported `register<Context>(ao Options) error` (`order.go`, `ticket.go`) as a **flat top-down orchestrator** (adapters → use cases → handler + explicit routes), and call `healthHandler.MarkStartupReady()` **last** in `Initializer` after every business module succeeds.
+- **`kit`**: See [layers/kit.md](layers/kit.md). Technical-only packages (`constants/`, `errs/`, `utils/`, and optionally `client/<tech>/` for custom generic REST/SOAP/SSH/AWS clients with zero business logic); must never import `internal` or `cmd`, and never duplicate shared libraries in `go.mod`. Keep `kit/utils/` strictly limited to stdlib + `kit/errs` (never import transport clients, DB drivers, or loggers), split by topic (`uuid.go`, `validate.go`, `http.go`). Under `internal/`, always organize by bounded context (`internal/<context>/`, plus `internal/health/`) — never introduce a generic `internal/platform/` dumping ground.
 
 ---
 

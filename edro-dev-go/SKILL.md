@@ -59,12 +59,14 @@ Run bundled PowerShell scripts via `powershell -NoProfile -ExecutionPolicy Bypas
 
 - [references/architecture.md](references/architecture.md): Hexagonal package layout (`domain/ports` + flat `adapters/{handler, storage, client/<service>, messaging}`), **SOLID** principles in Go, `.golangci.yaml` rules, and logging/lifecycle patterns.
 - [references/errors.md](references/errors.md): Sentinel error taxonomy & locations (`domain/model/errors.go` vs. `kit/errs/errors.go`), cross-layer wrapping flow, templates, and HTTP status mapping.
+- [references/layers/cmd.md](references/layers/cmd.md): Process bootstrap (`cmd/main.go`, `cmd/bootstrap/bootstrap.go`), graceful shutdown with LIFO resource cleanup, and Composition Root (`cmd/bootstrap/app/`).
 - [references/layers/domain.md](references/layers/domain.md): Purity rules, aggregate constructors, invariants, sentinel errors, and segregated `domain/ports`.
 - [references/layers/application.md](references/layers/application.md): Use-case package layout (`application/<usecase>`), `Options` constructors, orchestration, and compensation rules.
 - [references/layers/adapters/handler.md](references/layers/adapters/handler.md): Inbound protocol handlers (`http/`, `grpc/`), DTO pairing, input hardening, and error mapping.
 - [references/layers/adapters/storage.md](references/layers/adapters/storage.md): Owned storage adapters (`mysql/`, `postgres/`, `memory/`, `redis/`, `s3/`), one repo per table/resource, SQL logging, and Canonical Storage Skeleton.
 - [references/layers/adapters/client.md](references/layers/adapters/client.md): Service-scoped outbound clients (`client/<service>/`), REST/SOAP logging, error translation, and Canonical Client Skeleton.
 - [references/layers/adapters/messaging.md](references/layers/adapters/messaging.md): Broker producers & consumers (`kafka/`, `rabbitmq/`, `pubsub/`).
+- [references/layers/kit.md](references/layers/kit.md): Cross-cutting technical kit (`kit/constants/`, `kit/errs/`, `kit/utils/`) boundaries and helper contracts.
 - [references/testing.md](references/testing.md): Table-driven tests, `t.Context()`, `httptest`, `go-sqlmock` expectations, and coverage hygiene.
 
 ### Libraries (`references/libraries/`)
