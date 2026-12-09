@@ -52,9 +52,9 @@ type Options struct {
 
 func New(opts Options) (*Service, error) {
 	if err := utils.ValidateRequired(
-		utils.RequiredCheck{Name: "repo", Missing: opts.Repo == nil},
-		utils.RequiredCheck{Name: "venues", Missing: opts.Venues == nil},
-		utils.RequiredCheck{Name: "logger", Missing: opts.Logger == nil},
+		utils.RequiredCheck{Name: "repo", Value: opts.Repo},
+		utils.RequiredCheck{Name: "venues", Value: opts.Venues},
+		utils.RequiredCheck{Name: "logger", Value: opts.Logger},
 	); err != nil {
 		return nil, err
 	}

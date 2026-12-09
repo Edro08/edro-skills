@@ -1,12 +1,12 @@
 # `go-utils` Integration Reference (`github.com/edro08/go-utils`)
 
-Canonical usage patterns and verified interfaces for Edro's shared cross-cutting Go library (`config`, `logger`, `cors`, `jwt`, and `cipher`).
+Canonical usage patterns and verified interfaces for Edro's shared cross-cutting Go library (`config`, `logger`, `cors`, `jwt`, `cipher`, and `client/{rest,soap}`).
 
 ## Core Integration Rules
 
 1. **No Duplication**: Whenever `github.com/edro08/go-utils` is in `go.mod`, use its packages instead of re-implementing config loaders, `slog` wrappers, CORS headers, JWT helpers, AES/RSA primitives, or HTTP REST/SOAP clients under `kit/` or `internal/`.
 2. **Interface Injection**: Inject `config.IConfig`, `logger.ILogger`, `cors.CorsMiddleware`, `rest.IClient`, and `soap.IClient` into handlers, use cases, and adapters—never concrete struct pointers (`*config.Config`, `*logger.Logger`, `*cors.Cors`, `*rest.Client`, `*soap.Client`).
-3. **Composition Root Setup**: Instantiate shared concrete instances (`config`, `logger`, `rest`, `soap`, `cors`) once in `cmd/main.go` or `cmd/bootstrap/*` (owning their lifecycle/shutdown) and inject them into `cmd/app` via `app.Options`.
+3. **Composition Root Setup**: Instantiate shared concrete instances (`config`, `logger`, `rest`, `soap`, `cors`) once in `cmd/bootstrap/bootstrap.go` (or `cmd/main.go` in flatter repos, owning their lifecycle/shutdown) and inject them into `cmd/bootstrap/app` via `app.Options`.
 
 ---
 
@@ -199,7 +199,7 @@ Concurrency-safe fluent HTTP clients sharing a single `*http.Client` connection 
   ```go
   c := rest.New(rest.Options{
   	Timeout:     10 * time.Second,
-  	Logger:      log,
+  	// Logger:   log, // Omit when the client adapter owns logHTTPDebug to avoid duplicate HTTP logs
   	Middlewares: []rest.Middleware{traceMiddleware},
   })
 
@@ -219,7 +219,7 @@ Concurrency-safe fluent HTTP clients sharing a single `*http.Client` connection 
   c := soap.New(soap.Options{
   	Version:     soap.Version11, // or soap.Version12
   	Timeout:     15 * time.Second,
-  	Logger:      log,
+  	// Logger:   log, // Omit when the client adapter owns logHTTPDebug to avoid duplicate HTTP logs
   	Middlewares: []soap.Middleware{traceMiddleware},
   })
 

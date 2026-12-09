@@ -17,7 +17,7 @@ Rules for owned persistence and object storage adapters (`mysql/`, `postgres/`, 
 ## 2. Storage Design & SOLID Rules
 
 - **Engines**: Organize by specific storage engine (`mysql/`, `postgres/`, `memory/`, `redis/`, `s3/`; use `database/` only when dialect-agnostic `database/sql`).
-- **One repository per table/resource (SRP + OCP + DIP)**: Separate independent tables or child resources into their own ports (`ports.OrderRepository`, `ports.OrderItemRepository`) and files/structs (`storage/mysql/order.go`, `storage/mysql/order_items.go`) so modifying one resource never touches the other and any resource can later be swapped in `cmd/app` (e.g., from SQL to an external HTTP client or message queue) without changing `domain` or `application`.
+- **One repository per table/resource (SRP + OCP + DIP)**: Separate independent tables or child resources into their own ports (`ports.OrderRepository`, `ports.OrderItemRepository`) and files/structs (`storage/mysql/order.go`, `storage/mysql/order_items.go`) so modifying one resource never touches the other and any resource can later be swapped in `cmd/bootstrap/app` (e.g., from SQL to an external HTTP client or message queue) without changing `domain` or `application`.
 - **Constructor & validation**: Accept `Options{DB, Logger}` (plus any needed config) and validate required dependencies with `utils.ValidateRequired` (`errs.ErrMissingValue`), matching the external client pattern.
 - **LSP behavioral parity**: Every storage adapter implementing the same port (SQL, in-memory, etc.) must honor the exact same contract: return domain `Err...NotFound` on missing records, honor `ctx.Err()`, and avoid exposing mutable internal pointers (`memory` adapters must deep-copy entities/slices).
 
@@ -33,7 +33,7 @@ Rules for owned persistence and object storage adapters (`mysql/`, `postgres/`, 
 - **SQL discipline (`storage/mysql/`, `storage/postgres/`, `storage/database/`)**:
   - Always use parameterized queries (`?` / `$1`) — never string concatenation; build `args := []any{...}` once and reuse it for both execution (`args...`) and `logDBDebug`.
   - Wrap batch/multi-row writes in `db.BeginTx(ctx, nil)` with explicit `Rollback()` on error and `Commit()` at the end.
-  - Map `sql.ErrNoRows` and `res.RowsAffected() == 0` to domain sentinel `ErrNotFound` errors.
+  - Map `sql.ErrNoRows` (`fmt.Errorf("%w: %w", model.ErrOrderNotFound, err)`) and `res.RowsAffected() == 0` (`model.ErrOrderNotFound`) to domain sentinel `ErrNotFound` errors, and wrap all other driver/SQL failures with `errs.ErrDatabase` as the primary sentinel (`fmt.Errorf("%w: <op>: %w", errs.ErrDatabase, err)`). Never let raw driver/stdlib errors exit the adapter without a `domain/model` or `kit/errs` sentinel.
 
 ---
 
@@ -53,14 +53,14 @@ func (r *OrderRepository) UpdateStatus(ctx context.Context, id string, status mo
 
 	res, err := r.db.ExecContext(ctx, queryUpdateState, args...)
 	if err != nil {
-		err = fmt.Errorf("update order %s status: %w", id, err)
+		err = fmt.Errorf("%w: update order %s status: %w", errs.ErrDatabase, id, err)
 		r.logger.ErrorCtx(ctx, logTagUpdateStatus, constants.LogStatus, constants.LogFailure, "orderID", id, constants.LogError, err.Error())
 		return err
 	}
 
 	affected, err = res.RowsAffected()
 	if err != nil {
-		err = fmt.Errorf("check affected rows for order %s: %w", id, err)
+		err = fmt.Errorf("%w: check affected rows for order %s: %w", errs.ErrDatabase, id, err)
 		r.logger.ErrorCtx(ctx, logTagUpdateStatus, constants.LogStatus, constants.LogFailure, "orderID", id, constants.LogError, err.Error())
 		return err
 	}
