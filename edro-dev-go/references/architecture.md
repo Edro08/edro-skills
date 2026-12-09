@@ -40,7 +40,7 @@ kit/
 - **`domain`**: Must never import `application`, `adapters`, `cmd`, or transport/persistence SDKs.
 - **`application/<usecase>`**: Depends only on `domain` and narrow port interfaces. Must not expose HTTP, SQL, SOAP, GraphQL, or broker DTOs.
 - **Adapter responsibilities**:
-  - `adapters/handler`: Inbound protocol exposure; translates requests/responses and maps domain errors to status codes. Must never access `storage` or `client` directly.
+  - `adapters/handler`: Inbound protocol exposure; translates requests/responses and maps domain errors to status codes. Must never access `storage` or `client` directly. Avoid "God Handlers": when a context grows beyond ~3 endpoints or has independent operations, split into focused per-operation handler structs (`<op>.go`, `<op>_dto.go`, `<op>_test.go`) inside the protocol package with a near-zero, transport-only `common.go` (never sharing per-endpoint error mappings or business logic; see [layers/adapters/handler.md](layers/adapters/handler.md)).
   - `adapters/storage`: Persists or reads owned data/objects (`mysql/`, `postgres/`, `memory/`, `s3/`, `redis/`) implementing a storage port (one repository per table/resource for SRP/OCP).
   - `adapters/client/<service>`: Consumes an external third-party or remote service organized **by service** (e.g., `client/inventory/`), choosing REST/SOAP/gRPC internally to avoid package name collisions and isolate DTOs.
   - `adapters/messaging`: Broker producers and consumers; consumers delegate business rules to application use cases.
@@ -55,7 +55,7 @@ Apply **SOLID** pragmatically in Go without Java-style boilerplate or speculativ
 
 - **S — Single Responsibility Principle (SRP)**:
   - Each package, struct, and function has one clear reason to change.
-  - Keep HTTP DTO mapping (`adapters/handler`), business orchestration (`application/<usecase>`), domain invariants (`domain/model`), SQL persistence (`adapters/storage`), and wiring (`cmd/app`) strictly separated.
+  - Keep HTTP DTO mapping (`adapters/handler`), business orchestration (`application/<usecase>`), domain invariants (`domain/model`), SQL persistence (`adapters/storage`), and wiring (`cmd/bootstrap/app`) strictly separated.
 - **O — Open/Closed Principle (OCP)**:
   - Extend behavior by defining small behavioral interfaces and composing structs/options rather than editing sprawling `switch` or `if/else` chains across layers.
   - Add new external implementations (e.g., `storage/database` alongside `storage/memory`, or a new provider under `adapters/client/<service>`) without modifying `domain` or `application`.
@@ -66,7 +66,7 @@ Apply **SOLID** pragmatically in Go without Java-style boilerplate or speculativ
   - Never force a use case or test stub to implement methods it does not call.
 - **D — Dependency Inversion Principle (DIP)**:
   - High-level `domain` and `application` policies depend only on abstractions (port interfaces), never on concrete `storage`, `client`, or `go-utils` concrete structs.
-  - Concrete dependencies are instantiated and injected exclusively at the Composition Root (`cmd/app`).
+  - Concrete dependencies are instantiated and injected exclusively at the Composition Root (`cmd/bootstrap/app`).
 
 ---
 

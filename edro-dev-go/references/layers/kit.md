@@ -50,7 +50,7 @@ kit/
   ```
 
 ### `kit/errs/` (`errors.go`)
-- Holds cross-cutting technical sentinel errors (`ErrMissingValue`, `ErrNotConnection`, `ErrBadRequest`, `ErrExternalBadRequest`, `ErrUnexpectedStatus`). See [../errors.md](../errors.md) for ownership, wrapping, and HTTP mapping rules.
+- Holds cross-cutting, logic-agnostic technical sentinel errors (`ErrMissingValue`, `ErrBadRequest`, `ErrPayloadTooLarge`, `ErrDatabase`, `ErrNotConnection`, `ErrExternalBadRequest`, `ErrUnexpectedStatus`). See [../errors.md](../errors.md) for ownership, wrapping, and HTTP mapping rules.
 
 ### `kit/client/<tech>/` & `kit/<pkg>/` *(optional — custom technical packages)*
 - **Generic technical clients (`kit/client/<tech>/`)**: When a shared library in `go.mod` does not provide a required transport or SDK wrapper, place generic clients under `kit/client/<tech>/` (e.g., `rest/`, `soap/`, `ssh/`, `aws/`). This mirrors the `go-utils/client/*` layout, keeps `kit/` organized, preserves short package names (`ssh`, `aws`, `rest`), and makes promoting a client into a shared library straightforward.

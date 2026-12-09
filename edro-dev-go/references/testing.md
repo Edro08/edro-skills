@@ -18,7 +18,7 @@ Canonical testing conventions for Go microservices, CLI tools, and libraries dev
 - **Domain / Application**: Mock port interfaces or function dependencies (using focused in-package stubs or `testify/mock` when already used in the module).
 - **HTTP Handlers (`adapters/handler/http`)**: Exercise routes, path values, JSON decoding limits, DTO serialization, and domain-error-to-status-code mappings using `net/http/httptest.NewRecorder` and `http.NewServeMux`.
 - **HTTP / REST Client Adapters (`adapters/client/<service>`)**: Use `net/http/httptest.NewServer` to exercise the real HTTP client request, serialization, status codes, headers, and error paths instead of mocking the HTTP client.
-- **SQL Storage Adapters (`adapters/storage/database`, `database/sql`)**: Use `github.com/DATA-DOG/go-sqlmock` — never connect to a real database in unit tests:
+- **SQL Storage Adapters (`adapters/storage/{mysql,postgres,database}`, `database/sql`)**: Use `github.com/DATA-DOG/go-sqlmock` — never connect to a real database in unit tests:
   - Create the mock DB inside each test case/function and `defer func() { _ = db.Close() }()`.
   - Configure SQL expectations per table case (`setup func(sqlmock.Sqlmock)`), wrapping queries with `regexp.QuoteMeta(...)` and asserting exact arguments via `WithArgs(...)`.
   - Cover happy paths and failure paths: single/multiple rows, `sql.ErrNoRows`, scan errors, affected rows (`sqlmock.NewResult`), execution errors, and context cancellation (note: `database/sql` short-circuits a pre-cancelled `ctx` before invoking driver `BeginTx`, so do not register `ExpectBegin` when testing a pre-cancelled context).
