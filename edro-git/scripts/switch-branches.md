@@ -28,25 +28,25 @@ Cambia de rama de forma segura en múltiples repositorios Git a partir de `branc
 Paso previo (si aún no tienes `branches-report.md`, genéralo con [`fetch-branches.ps1`](fetch-branches.md) y edita la columna `Current` en las filas que quieras cambiar):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\fetch-branches.ps1" -Path "D:\Projects\Go"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/fetch-branches.ps1" -Path "." -Jobs 6
 ```
 
 Simular cambio según la columna `Current` editada en `branches-report.md`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\switch-branches.ps1" -Path "D:\Projects\Go" -ReportFile "branches-report.md" -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/switch-branches.ps1" -Path "." -ReportFile "branches-report.md" -DryRun
 ```
 
 Pasar todos los servicios limpios a `main`/`master` y hacer `pull`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\switch-branches.ps1" -Path "D:\Projects\Go" -TargetMain -Pull
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/switch-branches.ps1" -Path "." -TargetMain -Pull
 ```
 
 Mover servicios puntuales a una rama de sprint:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\switch-branches.ps1" -Path "." -Services svc-1,svc-2 -Branch "sprint/24"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/switch-branches.ps1" -Path "." -Services svc-1,svc-2 -Branch "sprint/24"
 ```
 
 ## Comandos Git equivalentes (manual)

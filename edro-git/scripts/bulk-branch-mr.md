@@ -38,31 +38,31 @@ Crea masivamente una rama nueva (`-NewBranch` o columna `New`) a partir de una r
 Paso previo (si aún no tienes `branches-report.md`, genéralo con [`fetch-branches.ps1`](fetch-branches.md) y llena la columna `New` en los servicios que quieras procesar):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\fetch-branches.ps1" -Path "D:\Projects\Go"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/fetch-branches.ps1" -Path "." -Jobs 6
 ```
 
 Simular creación leyendo origen (`Current`) y rama nueva (`New`) desde `branches-report.md`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\bulk-branch-mr.ps1" -Path "D:\Projects\Go" -ReportFile "branches-report.md" -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/bulk-branch-mr.ps1" -Path "." -ReportFile "branches-report.md" -DryRun
 ```
 
 Simular creación usando `Current` de `branches-report.md` como origen `X` y un nombre único `-NewBranch`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\bulk-branch-mr.ps1" -Path "D:\Projects\Go" -ReportFile "branches-report.md" -NewBranch "fix/go-vulns" -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/bulk-branch-mr.ps1" -Path "." -ReportFile "branches-report.md" -NewBranch "fix/go-vulns" -DryRun
 ```
 
 Ejecutar creación de rama + Draft MR/PR y hacer switch en local (saliendo de `Current`):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\bulk-branch-mr.ps1" -Path "D:\Projects\Go" -ReportFile "branches-report.md" -NewBranch "fix/go-vulns" -Title "fix/go-vulns: resolve Go vulnerabilities"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/bulk-branch-mr.ps1" -Path "." -ReportFile "branches-report.md" -NewBranch "fix/go-vulns" -Title "fix/go-vulns resolve Go vulnerabilities"
 ```
 
 Salir desde `main`/`master` en servicios específicos (incluyendo commit vacío si son de GitHub):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\bulk-branch-mr.ps1" -Path "D:\Projects\Go" -Services svc-1,svc-2 -FromMain -NewBranch "fix/go-vulns" -AllowEmptyCommit
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/bulk-branch-mr.ps1" -Path "." -Services svc-1,svc-2 -FromMain -NewBranch "fix/go-vulns" -AllowEmptyCommit
 ```
 
 ## Comandos equivalentes (manual)
@@ -82,7 +82,7 @@ glab mr create --source-branch <Y> --target-branch <X> --title "Draft: <titulo>"
 Crear Draft PR en GitHub (requiere al menos 1 commit de diferencia):
 
 ```bash
-git commit --allow-empty -m "<Y>: init draft PR"
+git commit --allow-empty -m "<Y> init draft PR"
 ```
 
 ```bash

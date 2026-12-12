@@ -4,6 +4,7 @@
 .DESCRIPTION
     Scans Git repositories under -Path (filtered by -Services or an optional -ReportFile),
     checks upstream tracking, ahead/behind counts, and dirty state.
+    Supports parallel execution via -Jobs (RunspacePool, PowerShell 5.1+ compatible).
     Only fast-forwards clean repositories (unless -Stash is passed) that are behind upstream.
     Writes a Markdown summary to -OutFile (default: pull-report.md).
 #>
@@ -14,6 +15,7 @@ param(
     [string]$ReportFile = "",
     [switch]$Stash,
     [switch]$DryRun,
+    [int]$Jobs = 1,
     [string]$OutFile = "pull-report.md",
     [switch]$Console,
     [int]$Depth = 1
@@ -87,6 +89,75 @@ function Read-ReportServices {
     return $list
 }
 
+$workerScript = {
+    param(
+        [string]$RepoName,
+        [string]$RepoPath,
+        [bool]$UseStash,
+        [bool]$IsDryRun
+    )
+
+    $ErrorActionPreference = "SilentlyContinue"
+
+    $branch = (& git -C $RepoPath branch --show-current 2>$null | Out-String).Trim()
+    if (-not $branch) {
+        return [PSCustomObject]@{ Service = $RepoName; Branch = "detached"; Behind = 0; Ahead = 0; Status = "Skipped (detached HEAD)" }
+    }
+
+    $upstream = (& git -C $RepoPath rev-parse --abbrev-ref --symbolic-full-name "@{u}" 2>$null | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $upstream) {
+        return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = 0; Ahead = 0; Status = "Skipped (no upstream)" }
+    }
+
+    $fetchOut = & git -C $RepoPath fetch --quiet 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $err = ($fetchOut | Out-String).Trim() -replace "\r?\n", " "
+        return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = 0; Ahead = 0; Status = "Error (fetch): $err" }
+    }
+
+    $countsRaw = (& git -C $RepoPath rev-list --left-right --count "HEAD...@{u}" 2>$null | Out-String).Trim()
+    $parts = $countsRaw -split "\s+"
+    $ahead = if ($parts.Count -ge 1 -and $parts[0] -match "^\d+$") { [int]$parts[0] } else { 0 }
+    $behind = if ($parts.Count -ge 2 -and $parts[1] -match "^\d+$") { [int]$parts[1] } else { 0 }
+
+    $dirty = (& git -C $RepoPath status --porcelain 2>$null | Out-String).Trim()
+    $isDirty = -not [string]::IsNullOrWhiteSpace($dirty)
+
+    if ($behind -eq 0) {
+        $st = if ($ahead -gt 0) { "Up to date (ahead:$ahead)" } else { "Up to date" }
+        return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = 0; Ahead = $ahead; Status = $st }
+    }
+
+    if ($ahead -gt 0) {
+        return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = $behind; Ahead = $ahead; Status = "Skipped (diverged: +$ahead/-$behind)" }
+    }
+
+    if ($isDirty -and -not $UseStash) {
+        return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = $behind; Ahead = 0; Status = "Skipped (dirty)" }
+    }
+
+    if ($IsDryRun) {
+        $note = if ($isDirty -and $UseStash) { "Would pull +$behind (with stash)" } else { "Would pull +$behind" }
+        return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = $behind; Ahead = 0; Status = $note }
+    }
+
+    if ($isDirty -and $UseStash) {
+        $stashOut = & git -C $RepoPath stash push -u -m "pull-repos" 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            $err = ($stashOut | Out-String).Trim() -replace "\r?\n", " "
+            return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = $behind; Ahead = 0; Status = "Error (stash): $err" }
+        }
+    }
+
+    $pullOut = & git -C $RepoPath pull --ff-only --quiet 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $err = ($pullOut | Out-String).Trim() -replace "\r?\n", " "
+        return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = $behind; Ahead = 0; Status = "Error (pull): $err" }
+    }
+
+    return [PSCustomObject]@{ Service = $RepoName; Branch = $branch; Behind = $behind; Ahead = 0; Status = "Updated (+$behind)" }
+}
+
 $filterList = [System.Collections.Generic.List[string]]::new()
 foreach ($s in $Services) {
     if ($s -and $s.Trim()) { $filterList.Add($s.Trim()) }
@@ -103,78 +174,85 @@ if ($repos.Count -eq 0) {
     exit 0
 }
 
-$results = [System.Collections.Generic.List[PSCustomObject]]::new()
+$effectiveJobs = if ($Jobs -lt 1) { 1 } else { $Jobs }
+$rawResults = [System.Collections.Generic.List[PSCustomObject]]::new()
 
-foreach ($repo in $repos) {
-    $repoPath = $repo.FullName
-    $branch = (& git -C $repoPath branch --show-current 2>$null | Out-String).Trim()
-    if (-not $branch) {
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = "detached"; Behind = 0; Ahead = 0; Status = "Skipped (detached HEAD)" })
-        continue
+if ($effectiveJobs -eq 1) {
+    foreach ($repo in $repos) {
+        $res = & $workerScript -RepoName $repo.Name -RepoPath $repo.FullName -UseStash $Stash.IsPresent -IsDryRun $DryRun.IsPresent
+        $rawResults.Add($res)
     }
+}
+else {
+    $pool = [runspacefactory]::CreateRunspacePool(1, $effectiveJobs)
+    $pool.Open()
+    $tasks = [System.Collections.Generic.List[PSCustomObject]]::new()
 
-    $upstream = (& git -C $repoPath rev-parse --abbrev-ref --symbolic-full-name "@{u}" 2>$null | Out-String).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $upstream) {
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = 0; Ahead = 0; Status = "Skipped (no upstream)" })
-        continue
-    }
+    try {
+        foreach ($repo in $repos) {
+            $ps = [powershell]::Create()
+            $ps.RunspacePool = $pool
+            [void]$ps.AddScript($workerScript)
+            [void]$ps.AddParameter("RepoName", $repo.Name)
+            [void]$ps.AddParameter("RepoPath", $repo.FullName)
+            [void]$ps.AddParameter("UseStash", $Stash.IsPresent)
+            [void]$ps.AddParameter("IsDryRun", $DryRun.IsPresent)
 
-    $fetchOut = & git -C $repoPath fetch --quiet 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $err = ($fetchOut | Out-String).Trim() -replace "\r?\n", " "
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = 0; Ahead = 0; Status = "Error (fetch): $err" })
-        continue
-    }
+            $tasks.Add([PSCustomObject]@{
+                Service    = $repo.Name
+                PowerShell = $ps
+                Handle     = $ps.BeginInvoke()
+                Done       = $false
+            })
+        }
 
-    $countsRaw = (& git -C $repoPath rev-list --left-right --count "HEAD...@{u}" 2>$null | Out-String).Trim()
-    $parts = $countsRaw -split "\s+"
-    $ahead = if ($parts.Count -ge 1 -and $parts[0] -match "^\d+$") { [int]$parts[0] } else { 0 }
-    $behind = if ($parts.Count -ge 2 -and $parts[1] -match "^\d+$") { [int]$parts[1] } else { 0 }
+        $remaining = $tasks.Count
+        while ($remaining -gt 0) {
+            $progressed = $false
+            foreach ($t in $tasks) {
+                if ($t.Done) { continue }
+                if ($t.Handle.IsCompleted) {
+                    $t.Done = $true
+                    $remaining--
+                    $progressed = $true
 
-    $dirty = (& git -C $repoPath status --porcelain 2>$null | Out-String).Trim()
-    $isDirty = -not [string]::IsNullOrWhiteSpace($dirty)
+                    try {
+                        $output = $t.PowerShell.EndInvoke($t.Handle)
+                        $res = $output | Select-Object -Last 1
+                    }
+                    catch {
+                        $res = [PSCustomObject]@{
+                            Service = $t.Service
+                            Branch  = "(error)"
+                            Behind  = 0
+                            Ahead   = 0
+                            Status  = "Error (worker): $($_.Exception.Message)"
+                        }
+                    }
+                    finally {
+                        $t.PowerShell.Dispose()
+                    }
 
-    if ($behind -eq 0) {
-        $st = if ($ahead -gt 0) { "Up to date (ahead:$ahead)" } else { "Up to date" }
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = 0; Ahead = $ahead; Status = $st })
-        continue
-    }
-
-    if ($ahead -gt 0) {
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = $behind; Ahead = $ahead; Status = "Skipped (diverged: +$ahead/-$behind)" })
-        continue
-    }
-
-    if ($isDirty -and -not $Stash) {
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = $behind; Ahead = 0; Status = "Skipped (dirty)" })
-        continue
-    }
-
-    if ($DryRun) {
-        $note = if ($isDirty -and $Stash) { "Would pull +$behind (with stash)" } else { "Would pull +$behind" }
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = $behind; Ahead = 0; Status = $note })
-        continue
-    }
-
-    if ($isDirty -and $Stash) {
-        $stashOut = & git -C $repoPath stash push -u -m "pull-repos" 2>&1
-        if ($LASTEXITCODE -ne 0) {
-            $err = ($stashOut | Out-String).Trim() -replace "\r?\n", " "
-            $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = $behind; Ahead = 0; Status = "Error (stash): $err" })
-            continue
+                    if ($res) { $rawResults.Add($res) }
+                }
+            }
+            if (-not $progressed -and $remaining -gt 0) {
+                Start-Sleep -Milliseconds 100
+            }
         }
     }
-
-    $pullOut = & git -C $repoPath pull --ff-only --quiet 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $err = ($pullOut | Out-String).Trim() -replace "\r?\n", " "
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = $behind; Ahead = 0; Status = "Error (pull): $err" })
-    }
-    else {
-        $results.Add([PSCustomObject]@{ Service = $repo.Name; Branch = $branch; Behind = $behind; Ahead = 0; Status = "Updated (+$behind)" })
+    finally {
+        foreach ($t in $tasks) {
+            if (-not $t.Done) {
+                try { $t.PowerShell.Stop(); $t.PowerShell.Dispose() } catch { }
+            }
+        }
+        $pool.Close()
+        $pool.Dispose()
     }
 }
 
+$results = @($rawResults | Sort-Object Service)
 $updatedCount = @($results | Where-Object { $_.Status -like "Updated*" -or $_.Status -like "Would pull*" }).Count
 $skippedCount = @($results | Where-Object { $_.Status -like "Skipped*" }).Count
 $errorCount = @($results | Where-Object { $_.Status -like "Error*" }).Count
