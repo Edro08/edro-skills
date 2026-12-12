@@ -31,10 +31,9 @@ Canonical testing conventions for Go microservices, CLI tools, and libraries dev
 
 ```bash
 go vet ./...
-go test -race ./...
-go test ./... -coverprofile=coverage.out
+go test -race -coverprofile=coverage.out ./...
 ```
 
-- When `CGO_ENABLED=1` / `gcc` is unavailable on a host, run `go test ./...` and report explicitly that `-race` could not run due to missing `cgo`/`gcc` (never claim `-race` passed without running it).
+- When `CGO_ENABLED=1` / `gcc` is unavailable on a host, fall back to `go test -coverprofile=coverage.out ./...` and report explicitly that `-race` could not run due to missing `cgo`/`gcc` (never claim `-race` passed without running it).
 - Always remove any temporary `coverage.out` generated during validation before finishing (never delete pre-existing user-owned files).
 - Report executed commands, pass/fail status, measured coverage percentage, and any unreachable/uncovered paths preventing 100% coverage.

@@ -15,6 +15,7 @@ Ejecuta `go vet ./...` y `go test ./...` (opcionalmente con `-race`) en múltipl
 | `-Services` | `string[]` | `@()` | Filtra solo los servicios indicados. |
 | `-Race` | `switch` | `false` | Ejecuta `go test -race ./...` en lugar de `go test ./...`. |
 | `-SkipVet` | `switch` | `false` | Omite `go vet ./...`. |
+| `-Jobs` | `int` | `1` | Número de workers en paralelo (`RunspacePool`, compatible con PS 5.1 y 7+). Recomendado `4` para >10 repos. |
 | `-OutFile` | `string` | `go-tests-report.md` | Ruta del reporte Markdown de salida. |
 | `-Console` | `switch` | `false` | Imprime resultados en consola en lugar de crear el `.md`. |
 | `-Depth` | `int` | `1` | Profundidad de búsqueda de archivos `go.mod`. |
@@ -24,19 +25,19 @@ Ejecuta `go vet ./...` y `go test ./...` (opcionalmente con `-race`) en múltipl
 Ejecutar `go vet` y `go test` en todos los servicios Go:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-dev-go\scripts\test-go-repos.ps1" -Path "D:\Projects\Go"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/test-go-repos.ps1" -Path "." -Jobs 4
 ```
 
 Ejecutar con detector de race conditions (`-race`):
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-dev-go\scripts\test-go-repos.ps1" -Path "D:\Projects\Go" -Race
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/test-go-repos.ps1" -Path "." -Race -Jobs 4
 ```
 
 Ejecutar solo en servicios puntuales e imprimir en consola:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-dev-go\scripts\test-go-repos.ps1" -Path "D:\Projects\Go" -Services go-archkit,go-utils -Console
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/test-go-repos.ps1" -Path "." -Services go-archkit,go-utils -Console
 ```
 
 ## Comandos Go equivalentes (manual)
