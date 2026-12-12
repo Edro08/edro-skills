@@ -4,6 +4,7 @@
 .DESCRIPTION
     Scans directories containing go.mod under -Path (filtered by -Services if provided),
     executes `go vet ./...` (unless -SkipVet) and `go test ./...` (or `-race` with -Race),
+    supports parallel execution via -Jobs (RunspacePool, PowerShell 5.1+ compatible),
     and writes a summary table plus failure details to -OutFile (default: go-tests-report.md).
 #>
 [CmdletBinding()]
@@ -12,6 +13,7 @@ param(
     [string[]]$Services = @(),
     [switch]$Race,
     [switch]$SkipVet,
+    [int]$Jobs = 1,
     [string]$OutFile = "go-tests-report.md",
     [switch]$Console,
     [int]$Depth = 1
@@ -67,26 +69,24 @@ function Find-GoRepos {
     return $repos
 }
 
-$repos = Find-GoRepos -RootPath $Path -FilterServices $Services -MaxDepth $Depth
-if ($repos.Count -eq 0) {
-    Write-Output "No Go modules (go.mod) found."
-    exit 0
-}
+$workerScript = {
+    param(
+        [string]$RepoName,
+        [string]$RepoPath,
+        [bool]$UseRace,
+        [bool]$DoSkipVet
+    )
 
-$results = [System.Collections.Generic.List[PSCustomObject]]::new()
-$failures = [System.Collections.Generic.List[PSCustomObject]]::new()
-
-foreach ($repo in $repos) {
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
     $vetStatus = "Skipped"
     $testStatus = "PASS"
     $failDetails = [System.Collections.Generic.List[string]]::new()
 
-    Push-Location $repo.FullName
+    Push-Location $RepoPath
     $prevEAP = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        if (-not $SkipVet) {
+        if (-not $DoSkipVet) {
             $vetOut = & go vet ./... 2>&1
             if ($LASTEXITCODE -eq 0) {
                 $vetStatus = "PASS"
@@ -94,18 +94,18 @@ foreach ($repo in $repos) {
             else {
                 $vetStatus = "FAIL"
                 $vetText = ($vetOut | ForEach-Object { "$_" }) -join "`n"
-                $failDetails.Add("### $($repo.Name) — go vet`n`n``````text`n$($vetText.Trim())`n``````")
+                $failDetails.Add("### $RepoName — go vet`n`n``````text`n$($vetText.Trim())`n``````")
             }
         }
 
-        $testOut = if ($Race) { & go test -race ./... 2>&1 } else { & go test ./... 2>&1 }
+        $testOut = if ($UseRace) { & go test -race ./... 2>&1 } else { & go test ./... 2>&1 }
         if ($LASTEXITCODE -eq 0) {
             $testStatus = "PASS"
         }
         else {
             $testStatus = "FAIL"
             $testText = ($testOut | ForEach-Object { "$_" }) -join "`n"
-            $failDetails.Add("### $($repo.Name) — go test`n`n``````text`n$($testText.Trim())`n``````")
+            $failDetails.Add("### $RepoName — go test`n`n``````text`n$($testText.Trim())`n``````")
         }
     }
     finally {
@@ -117,22 +117,120 @@ foreach ($repo in $repos) {
     $overall = if ($vetStatus -eq "FAIL" -or $testStatus -eq "FAIL") { "FAIL" } else { "PASS" }
     $duration = "{0:N1}s" -f $sw.Elapsed.TotalSeconds
 
-    $results.Add([PSCustomObject]@{
-        Service  = $repo.Name
-        Vet      = $vetStatus
-        Tests    = $testStatus
-        Duration = $duration
-        Status   = $overall
-    })
-
-    if ($failDetails.Count -gt 0) {
-        $failures.Add([PSCustomObject]@{
-            Service = $repo.Name
-            Body    = ($failDetails -join "`n`n")
-        })
+    return [PSCustomObject]@{
+        Service     = $RepoName
+        Vet         = $vetStatus
+        Tests       = $testStatus
+        Duration    = $duration
+        Status      = $overall
+        FailureBody = if ($failDetails.Count -gt 0) { ($failDetails -join "`n`n") } else { $null }
     }
 }
 
+$repos = Find-GoRepos -RootPath $Path -FilterServices $Services -MaxDepth $Depth
+if ($repos.Count -eq 0) {
+    Write-Output "No Go modules (go.mod) found."
+    exit 0
+}
+
+$effectiveJobs = if ($Jobs -lt 1) { 1 } else { $Jobs }
+$totalCount = $repos.Count
+$completedCount = 0
+$rawResults = [System.Collections.Generic.List[PSCustomObject]]::new()
+
+if ($effectiveJobs -eq 1) {
+    foreach ($repo in $repos) {
+        $res = & $workerScript `
+            -RepoName $repo.Name `
+            -RepoPath $repo.FullName `
+            -UseRace $Race.IsPresent `
+            -DoSkipVet $SkipVet.IsPresent
+
+        $rawResults.Add($res)
+        $completedCount++
+        if (-not $Console) {
+            Write-Output "[$completedCount/$totalCount] $($res.Service) -> $($res.Status) ($($res.Duration))"
+        }
+    }
+}
+else {
+    $pool = [runspacefactory]::CreateRunspacePool(1, $effectiveJobs)
+    $pool.Open()
+    $tasks = [System.Collections.Generic.List[PSCustomObject]]::new()
+
+    try {
+        foreach ($repo in $repos) {
+            $ps = [powershell]::Create()
+            $ps.RunspacePool = $pool
+            [void]$ps.AddScript($workerScript)
+            [void]$ps.AddParameter("RepoName", $repo.Name)
+            [void]$ps.AddParameter("RepoPath", $repo.FullName)
+            [void]$ps.AddParameter("UseRace", $Race.IsPresent)
+            [void]$ps.AddParameter("DoSkipVet", $SkipVet.IsPresent)
+
+            $tasks.Add([PSCustomObject]@{
+                Service    = $repo.Name
+                PowerShell = $ps
+                Handle     = $ps.BeginInvoke()
+                Done       = $false
+            })
+        }
+
+        $remainingTasks = $tasks.Count
+        while ($remainingTasks -gt 0) {
+            $progressed = $false
+            foreach ($t in $tasks) {
+                if ($t.Done) { continue }
+                if ($t.Handle.IsCompleted) {
+                    $t.Done = $true
+                    $remainingTasks--
+                    $progressed = $true
+
+                    try {
+                        $output = $t.PowerShell.EndInvoke($t.Handle)
+                        $res = $output | Select-Object -Last 1
+                    }
+                    catch {
+                        $res = [PSCustomObject]@{
+                            Service     = $t.Service
+                            Vet         = "ERR"
+                            Tests       = "ERR"
+                            Duration    = "0.0s"
+                            Status      = "FAIL"
+                            FailureBody = "### $($t.Service) — worker error`n`n``````text`n$($_.Exception.Message)`n``````"
+                        }
+                    }
+                    finally {
+                        $t.PowerShell.Dispose()
+                    }
+
+                    if ($res) {
+                        $rawResults.Add($res)
+                        $completedCount++
+                        if (-not $Console) {
+                            Write-Output "[$completedCount/$totalCount] $($res.Service) -> $($res.Status) ($($res.Duration))"
+                        }
+                    }
+                }
+            }
+            if (-not $progressed -and $remainingTasks -gt 0) {
+                Start-Sleep -Milliseconds 200
+            }
+        }
+    }
+    finally {
+        foreach ($t in $tasks) {
+            if (-not $t.Done) {
+                try { $t.PowerShell.Stop(); $t.PowerShell.Dispose() } catch { }
+            }
+        }
+        $pool.Close()
+        $pool.Dispose()
+    }
+}
+
+$results = @($rawResults | Sort-Object Service)
+$failures = @($results | Where-Object { $_.FailureBody })
 $passCount = @($results | Where-Object { $_.Status -eq "PASS" }).Count
 $failCount = @($results | Where-Object { $_.Status -eq "FAIL" }).Count
 
@@ -163,7 +261,7 @@ if ($failures.Count -gt 0) {
     $lines.Add("## Failure Details")
     $lines.Add("")
     foreach ($f in $failures) {
-        $lines.Add($f.Body)
+        $lines.Add($f.FailureBody)
         $lines.Add("")
     }
 }

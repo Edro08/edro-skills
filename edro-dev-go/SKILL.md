@@ -17,6 +17,8 @@ Base skill defining idiomatic Go engineering practices, hexagonal microservice b
 
 ## Core Go Pillars
 
+> **Greenfield vs. Existing / Legacy Repos**: Apply the full hexagonal layout (`cmd/bootstrap/app/`, `kit/errs/`, `adapters/`) on new services (`go-template`). On existing or legacy repositories, **respect the repository's established folder structure, libraries, and conventions** — apply compatible idioms (`%w` wrapping, `context.Context`, focused tests) without introducing `kit/`, `swag`, or structural rewrites unless explicitly requested.
+
 1. **Idiomatic & Simple Go**: Prefer standard library solutions (`net/http`, `database/sql`, `log/slog`, `errors`, `context`) and documented libraries under `references/libraries/` (when present in `go.mod`) over heavy frameworks or redundant wrappers.
 2. **Hexagonal Boundaries & SOLID in Go**: Restrict `cmd/` to lifecycle and dependency wiring (`cmd/bootstrap/app`), keep `domain` pure, organize adapters flat under `adapters/`, and apply SOLID idiomatically via small consumer-side interfaces and composition ([references/architecture.md](references/architecture.md)).
 3. **Explicit Error & Linter Discipline**: Use sentinel errors split by ownership (`domain/model/errors.go` vs. `kit/errs/errors.go`), wrap with `%w`, keep messages lowercase, and honor `.golangci.yaml` limits (`revive`, `staticcheck`, `gosec`) without bypassing rules ([references/errors.md](references/errors.md)).
@@ -31,10 +33,10 @@ Before marking a Go task complete (or handing off to QA in `edro-sdlc`):
 
 ```bash
 go vet ./...
-go test -race ./...
-go test ./... -coverprofile=coverage.out
+go test -race -coverprofile=coverage.out ./...
 ```
 
+- Run race detection and coverage in a single pass; if `cgo`/`gcc` is unavailable on the host, fall back to `go test -coverprofile=coverage.out ./...` and state explicitly that `-race` could not run.
 - Remove temporary `coverage.out` after inspecting/reporting coverage (never delete pre-existing user files).
 - Run `golangci-lint run` (when `.golangci.yaml` / tool is available) and `govulncheck ./...` when auditing dependencies.
 
