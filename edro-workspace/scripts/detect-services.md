@@ -20,19 +20,19 @@ Escanea las carpetas de un workspace y detecta el stack tecnológico principal d
 Generar reporte Markdown en el directorio actual:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-workspace\scripts\detect-services.ps1" -Path "."
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/detect-services.ps1" -Path "."
 ```
 
 Escanear subcarpetas (`Depth 2`) sobre otro workspace:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-workspace\scripts\detect-services.ps1" -Path "D:\Projects\Go" -Depth 2
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/detect-services.ps1" -Path "." -Depth 2
 ```
 
 Imprimir directo en consola sin generar archivo:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-workspace\scripts\detect-services.ps1" -Path "." -Console
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/detect-services.ps1" -Path "." -Console
 ```
 
 ## Cómo lo detecta (equivalente manual)

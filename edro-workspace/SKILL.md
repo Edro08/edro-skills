@@ -1,9 +1,10 @@
 ---
 name: edro-workspace
 description: >-
-  Fast, low-token workspace inspection utilities. Use when the user asks what
-  services, projects, or technology stacks exist in a workspace or directory
-  (e.g., "what type are the services?", "de qué tipo son los svc?").
+  Fast, low-token workspace inspection and cross-service search utilities. Use
+  when the user asks what services, projects, or technology stacks exist in a
+  workspace (e.g., "what type are the services?", "de qué tipo son los svc?") or
+  wants to search a pattern, dependency, URL, or symbol across multiple repos.
 ---
 
 # Edro Workspace Utilities

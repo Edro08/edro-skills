@@ -27,19 +27,19 @@ Busca un texto o expresión regular en múltiples servicios de un workspace (ign
 Buscar un texto literal en todos los servicios y generar `search-report.md`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-workspace\scripts\search-workspace.ps1" -Path "D:\Projects\Go" -Pattern "slog"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/search-workspace.ps1" -Path "." -Pattern "slog"
 ```
 
 Buscar solo en archivos `.go` usando expresión regular:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-workspace\scripts\search-workspace.ps1" -Path "D:\Projects\Go" -Pattern "http\.ListenAndServe" -Include "*.go" -Regex
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/search-workspace.ps1" -Path "." -Pattern "http\.ListenAndServe" -Include "*.go" -Regex
 ```
 
 Ver conteo rápido en consola sobre servicios puntuales:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-workspace\scripts\search-workspace.ps1" -Path "D:\Projects\Go" -Pattern "NewHealth" -Services go-archkit,go-template -Console
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/search-workspace.ps1" -Path "." -Pattern "NewHealth" -Services go-archkit,go-template -Console
 ```
 
 ## Comandos equivalentes (manual)
