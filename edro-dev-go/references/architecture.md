@@ -6,7 +6,7 @@ Canonical Go architectural boundaries, SOLID idioms, linting standards, error ha
 
 ## 1. Project Layout & Hexagonal Boundaries (`ports` + flat `adapters`)
 
-For backend microservices (such as projects derived from `go-template`), enforce strict hexagonal boundaries with a **flat `adapters/` layer** (no `in/` or `out/` nesting). *(Standalone CLI tools or shared libraries may use a flatter `cmd/` + `internal/` layout when full hexagonal layering is unnecessary).*
+For new backend microservices (such as projects derived from `go-template`), enforce strict hexagonal boundaries with a **flat `adapters/` layer** (no `in/` or `out/` nesting). *(Standalone CLI tools or shared libraries may use a flatter `cmd/` + `internal/` layout; in existing/legacy repositories, respect the repo's established structure and conventions unless a refactor is requested.)*
 
 ```text
 cmd/
@@ -40,12 +40,12 @@ kit/
 - **`domain`**: Must never import `application`, `adapters`, `cmd`, or transport/persistence SDKs.
 - **`application/<usecase>`**: Depends only on `domain` and narrow port interfaces. Must not expose HTTP, SQL, SOAP, GraphQL, or broker DTOs.
 - **Adapter responsibilities**:
-  - `adapters/handler`: Inbound protocol exposure; translates requests/responses and maps domain errors to status codes. Must never access `storage` or `client` directly. Avoid "God Handlers": when a context grows beyond ~3 endpoints or has independent operations, split into focused per-operation handler structs (`<op>.go`, `<op>_dto.go`, `<op>_test.go`) inside the protocol package with a near-zero, transport-only `common.go` (never sharing per-endpoint error mappings or business logic; see [layers/adapters/handler.md](layers/adapters/handler.md)).
-  - `adapters/storage`: Persists or reads owned data/objects (`mysql/`, `postgres/`, `memory/`, `s3/`, `redis/`) implementing a storage port (one repository per table/resource for SRP/OCP).
-  - `adapters/client/<service>`: Consumes an external third-party or remote service organized **by service** (e.g., `client/inventory/`), choosing REST/SOAP/gRPC internally to avoid package name collisions and isolate DTOs.
-  - `adapters/messaging`: Broker producers and consumers; consumers delegate business rules to application use cases.
-- **`cmd/main.go` / `cmd/bootstrap/` & `cmd/bootstrap/app/` (Composition Root)**: See [layers/cmd.md](layers/cmd.md). Initialize shared infrastructure resources **once** in `cmd/bootstrap/bootstrap.go` (or `cmd/main.go` in flatter repos) — config, logger, DB connection pools, shared HTTP/SOAP client pools — own their LIFO graceful shutdown (`sc.closers`), and pass them via `app.Options` into `app/`. Never open DB pools (`sql.Open`) or create shared transport clients (`rest.New`/`soap.New`) inside `app/`. Wire each bounded context in an unexported `register<Context>(ao Options) error` (`order.go`, `ticket.go`) as a **flat top-down orchestrator** (adapters → use cases → handler + explicit routes), and call `healthHandler.MarkStartupReady()` **last** in `Initializer` after every business module succeeds.
-- **`kit`**: See [layers/kit.md](layers/kit.md). Technical-only packages (`constants/`, `errs/`, `utils/`, and optionally `client/<tech>/` for custom generic REST/SOAP/SSH/AWS clients with zero business logic); must never import `internal` or `cmd`, and never duplicate shared libraries in `go.mod`. Keep `kit/utils/` strictly limited to stdlib + `kit/errs` (never import transport clients, DB drivers, or loggers), split by topic (`uuid.go`, `validate.go`, `http.go`). Under `internal/`, always organize by bounded context (`internal/<context>/`, plus `internal/health/`) — never introduce a generic `internal/platform/` dumping ground.
+  - `adapters/handler`: Inbound protocol exposure; translates requests/responses and maps domain errors to status codes. Never accesses `storage` or `client` directly; split multi-endpoint contexts (4+) into focused per-operation handlers with a near-zero `common.go` (see [layers/adapters/handler.md](layers/adapters/handler.md)).
+  - `adapters/storage`: Persists or reads owned data/objects (`mysql/`, `postgres/`, `memory/`, `s3/`, `redis/`) implementing a storage port (one repository per table/resource; see [layers/adapters/storage.md](layers/adapters/storage.md)).
+  - `adapters/client/<service>`: Consumes an external service organized **by service** (e.g., `client/inventory/`), isolating protocol and DTOs (see [layers/adapters/client.md](layers/adapters/client.md)).
+  - `adapters/messaging`: Broker producers and consumers; consumers delegate business rules to application use cases (see [layers/adapters/messaging.md](layers/adapters/messaging.md)).
+- **`cmd/main.go` / `cmd/bootstrap/` & `cmd/bootstrap/app/` (Composition Root)**: Initialize shared pools/resources once in `bootstrap.go` (owning LIFO graceful shutdown), wire each bounded context top-down in `app/<context>.go`, and call `healthHandler.MarkStartupReady()` last (see [layers/cmd.md](layers/cmd.md)).
+- **`kit`**: Technical-only packages (`constants/`, `errs/`, `utils/`, optional generic `client/<tech>/`) with zero business logic or `internal`/`cmd` imports; keep `internal/` organized strictly by bounded context (`internal/<context>/` + `internal/health/`, never `internal/platform/`; see [layers/kit.md](layers/kit.md)).
 
 ---
 
