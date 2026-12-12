@@ -49,6 +49,7 @@ Run bundled PowerShell scripts via `powershell -NoProfile -ExecutionPolicy Bypas
 | Audit or remediate vulnerabilities (`govulncheck`) across Go repos | `scripts/fix-go-vulns.ps1` | [scripts/fix-go-vulns.md](scripts/fix-go-vulns.md) |
 | Run `go vet` + `go test` across Go repos and generate a Markdown report | `scripts/test-go-repos.ps1` | [scripts/test-go-repos.md](scripts/test-go-repos.md) |
 
+- **Large Go Fleets (>10 repos)**: Follow the 2-phase strategy in [scripts/fix-go-vulns.md](scripts/fix-go-vulns.md) — run `fix-go-vulns.ps1` first with `-Jobs 4` (and `-Resume` if interrupted) to clear `Clean`/`Fixed` repos with 0 LLM tokens, then dispatch bounded subagent waves (**max 5 repos/subagent, max 5 concurrent subagents**) only for services listed under `Needs AI / Manual Follow-up`.
 - Never auto-commit or push changes; follow `edro-git` for branch and commit confirmation.
 
 ---
