@@ -15,6 +15,7 @@ Ejecuta `git fetch --all --prune` en uno o varios repositorios de un workspace y
 | `-Services` | `string[]` | `@()` | Lista de carpetas/servicios específicos a procesar (vacío = todos). |
 | `-OutFile` | `string` | `branches-report.md` | Ruta del archivo Markdown de salida. |
 | `-NoFetch` | `switch` | `false` | Omite `git fetch` y solo consulta las ramas ya cacheadas en local. |
+| `-Jobs` | `int` | `1` | Número de workers en paralelo (`RunspacePool`, compatible con PS 5.1 y 7+). Recomendado `6` (4–8) para >10 repos. |
 | `-Console` | `switch` | `false` | Imprime el resumen en consola en lugar de escribir el `.md`. |
 | `-Depth` | `int` | `1` | Profundidad de búsqueda de carpetas `.git`. |
 
@@ -23,19 +24,19 @@ Ejecuta `git fetch --all --prune` en uno o varios repositorios de un workspace y
 Fetch + reporte Markdown de todos los servicios en la ruta:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\fetch-branches.ps1" -Path "D:\Projects\Go"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/fetch-branches.ps1" -Path "." -Jobs 6
 ```
 
 Solo algunos servicios específicos:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\fetch-branches.ps1" -Path "D:\Projects\Go" -Services svc-1,svc-2
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/fetch-branches.ps1" -Path "." -Services svc-1,svc-2
 ```
 
 Consultar ramas locales/remotas cacheadas sin ir a red:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\fetch-branches.ps1" -Path "." -NoFetch -Console
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/fetch-branches.ps1" -Path "." -NoFetch -Console
 ```
 
 ## Comandos Git equivalentes (manual)

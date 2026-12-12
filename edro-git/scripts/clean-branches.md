@@ -24,19 +24,19 @@ Detecta y elimina de forma segura (`git branch -d`) ramas locales cuyo tracking 
 Simular qué ramas `[gone]` se borrarían sin tocar nada:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\clean-branches.ps1" -Path "D:\Projects\Go" -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/clean-branches.ps1" -Path "." -DryRun
 ```
 
 Limpiar ramas `[gone]` ya mergeadas en todos los repos:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\clean-branches.ps1" -Path "D:\Projects\Go"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/clean-branches.ps1" -Path "."
 ```
 
 Limpiar solo en servicios específicos sin hacer fetch previo:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\clean-branches.ps1" -Path "." -Services svc-1,svc-2 -NoFetch -Console
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/clean-branches.ps1" -Path "." -Services svc-1,svc-2 -NoFetch -Console
 ```
 
 ## Comandos Git equivalentes (manual)

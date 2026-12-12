@@ -16,6 +16,7 @@ Actualiza de forma segura (`git pull --ff-only`) uno, N o todos los repositorios
 | `-ReportFile` | `string` | `""` | Opcional: filtra solo los servicios listados en `branches-report.md` (de [`fetch-branches.ps1`](fetch-branches.md)). |
 | `-Stash` | `switch` | `false` | Hace `git stash push -u` si hay cambios locales en vez de saltar el repo. |
 | `-DryRun` | `switch` | `false` | Verifica qué repos están `behind` sin modificar archivos locales. |
+| `-Jobs` | `int` | `1` | Número de workers en paralelo (`RunspacePool`, compatible con PS 5.1 y 7+). Recomendado `6` (4–8) para >10 repos. |
 | `-OutFile` | `string` | `pull-report.md` | Ruta del reporte Markdown de salida. |
 | `-Console` | `switch` | `false` | Imprime resultados en consola en lugar de crear el `.md`. |
 | `-Depth` | `int` | `1` | Profundidad de búsqueda de carpetas `.git`. |
@@ -25,25 +26,25 @@ Actualiza de forma segura (`git pull --ff-only`) uno, N o todos los repositorios
 Simular qué repos tienen commits pendientes por bajar:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\pull-repos.ps1" -Path "D:\Projects\Go" -DryRun
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/pull-repos.ps1" -Path "." -DryRun -Jobs 6
 ```
 
 Actualizar todos los repositorios limpios:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\pull-repos.ps1" -Path "D:\Projects\Go"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/pull-repos.ps1" -Path "." -Jobs 6
 ```
 
 Actualizar solo 1 o N servicios específicos:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\pull-repos.ps1" -Path "D:\Projects\Go" -Services go-archkit,go-utils
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/pull-repos.ps1" -Path "." -Services go-archkit,go-utils
 ```
 
 Actualizar solo los servicios filtrados en `branches-report.md`:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\edro-git\scripts\pull-repos.ps1" -Path "D:\Projects\Go" -ReportFile "branches-report.md"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-skill>/scripts/pull-repos.ps1" -Path "." -ReportFile "branches-report.md" -Jobs 6
 ```
 
 ## Comandos Git equivalentes (manual)

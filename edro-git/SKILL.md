@@ -2,7 +2,7 @@
 name: edro-git
 description: >-
   Edro's Git workflow conventions, dedicated working branch rules,
-  branch-prefixed commit message formatting (`<branch>: <description>`),
+  branch-prefixed commit message formatting (`<branch> <description>`),
   mandatory explicit user confirmation before committing or pushing, and
   multi-repo fetch/branch inventory utilities. Use when creating branches,
   staging changes, drafting commit messages, executing Git commit/push
@@ -29,10 +29,10 @@ Use this skill when managing branches, preparing changes, drafting commit messag
 
 ## 2. Mandatory Commit Message Format
 
-Unless the repository explicitly defines another standard (such as Conventional Commits in a team repo), every commit message **MUST** start with the exact name of the active branch, followed by `: ` and a concise description written in the imperative or present tense:
+Unless the repository explicitly defines another standard (such as Conventional Commits in a team repo), every commit message **MUST** start with the exact name of the active branch, followed by a single space and a concise description written in the imperative or present tense (no colon `:`):
 
 ```text
-"<branch-name>: <change description>"
+"<branch-name> <change description>"
 ```
 
 - **No Co-Authors**: Agents are **STRICTLY PROHIBITED** from adding `Co-authored-by:` trailers or any co-author attribution to commit messages.
@@ -62,68 +62,20 @@ Unless the repository explicitly defines another standard (such as Conventional 
 
 ---
 
-## 4. Multi-Repo Fetch & Branch Inventory
+## 4. Multi-Repo Scripts (Load Docs on Demand)
 
-When the user asks to `git fetch` across multiple services/repositories or wants an overview of their `main`/`master`, intermediate (`sprint/*`, `release/*`, `develop`, `staging`), task (`feat/*`, `fix/*`, `bug/*`, `task/*`), and current branches:
+Run bundled PowerShell scripts via `powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/<script>"`. Read each script's `.md` guide on demand for full flags and examples:
 
-- Run the bundled PowerShell script instead of issuing per-repo commands (by default it writes a Markdown table to `branches-report.md` and prints a single summary line to keep token usage minimal):
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/fetch-branches.ps1" -Path "."
-  ```
-- Optional flags:
-  - `-OutFile <path.md>` to customize the Markdown report path (default: `branches-report.md`).
-  - `-Services svc-1,svc-2` to target specific service folders.
-  - `-NoFetch` to inspect cached branches without fetching from remotes.
-  - `-Console` to print the summary directly to stdout instead of writing a `.md` file.
-  - `-Depth 2` if repositories are nested in subdirectories.
+| Task | Script | Key Flags | Docs |
+| --- | --- | --- | --- |
+| Fetch remotes & generate branch inventory (`branches-report.md`) | `scripts/fetch-branches.ps1` | `-Jobs 6`, `-Services`, `-NoFetch`, `-Console` | [scripts/fetch-branches.md](scripts/fetch-branches.md) |
+| Safely `git pull --ff-only` across repos (`pull-report.md`) | `scripts/pull-repos.ps1` | `-DryRun`, `-Jobs 6`, `-Stash`, `-ReportFile` | [scripts/pull-repos.md](scripts/pull-repos.md) |
+| Switch branches across repos (`switch-report.md`) | `scripts/switch-branches.ps1` | `-DryRun`, `-TargetMain`, `-Branch`, `-Pull`, `-Stash` | [scripts/switch-branches.md](scripts/switch-branches.md) |
+| Clean merged `[gone]` local branches (`clean-branches-report.md`) | `scripts/clean-branches.ps1` | `-DryRun`, `-Services`, `-NoFetch` | [scripts/clean-branches.md](scripts/clean-branches.md) |
+| Create branch + open Draft MR/PR (`glab`/`gh` or REST fallback) | `scripts/bulk-branch-mr.ps1` | `-DryRun`, `-FromMain`, `-NewBranch`, `-NoDraft` | [scripts/bulk-branch-mr.md](scripts/bulk-branch-mr.md) |
 
-### Bulk Branch Switch
-
-To switch branches across multiple repositories safely (e.g., after editing the `Current` column in `branches-report.md`, or moving services to `main`/`master` or a shared sprint branch):
-
-- Run the bundled switch script (always prefer `-DryRun` first when switching many repos):
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/switch-branches.ps1" -Path "." -ReportFile "branches-report.md" -DryRun
-  ```
-- Modes & flags:
-  - Default (report-driven): reads target branches from the `Current` column of `-ReportFile` (`branches-report.md`).
-  - `-TargetMain`: switches matching repositories to their `main` or `master` branch.
-  - `-Branch <name>`: switches matching repositories to a specific branch.
-  - `-Services svc-1,svc-2`: filter target service folders.
-  - `-Pull`: run `git pull --ff-only` after switching.
-  - `-Stash`: stash uncommitted changes instead of skipping dirty repos (by default dirty repos are skipped).
-  - `-OutFile <path.md>` / `-Console`: customize report output (default: `switch-report.md`).
-
-### Bulk Clean Merged (`[gone]`) Branches
-
-To clean local branches whose remote tracking branch was merged and deleted (`[gone]`):
-
-- Run the bundled cleanup script (prefer `-DryRun` first):
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/clean-branches.ps1" -Path "." -DryRun
-  ```
-- Safely deletes with `git branch -d` (never deletes `main`, `master`, `develop`, or the current branch).
-- Flags: `-Services svc-1,svc-2`, `-NoFetch`, `-OutFile <path.md>` (default: `clean-branches-report.md`), `-Console`, `-Depth 2`.
-
-### Bulk Create Branch + Draft MR/PR (`glab` / `gh`)
-
-To create a new branch `Y` from an origin branch `X` (defaulting to `Current` in `branches-report.md`, and reading `Y` from the `New` column when `-NewBranch` is omitted — skipping rows with empty/`-` `New`), open a Draft MR/PR, and switch local clean repos to `Y`:
-
-- Always preview with `-DryRun` first:
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/bulk-branch-mr.ps1" -Path "." -ReportFile "branches-report.md" -NewBranch "fix/go-vulns" -DryRun
-  ```
-- Auto-detects `glab` (GitLab, no empty commit needed) vs `gh` (GitHub, pass `-AllowEmptyCommit` if opening Draft PR immediately). Falls back to REST API using Windows Credential Manager (`git credential fill`) or `GITLAB_TOKEN` / `GITHUB_TOKEN` when `glab`/`gh` CLIs are not installed.
-- Flags: `-FromMain`, `-SourceBranch <X>`, `-TargetBranch <branch>`, `-Provider auto|gh|glab`, `-Services svc-1,svc-2`, `-NoDraft`, `-NoSwitch`, `-OutFile <path.md>` (default: `bulk-mr-report.md`), `-Console`.
-
-### Bulk Pull (`git pull --ff-only`)
-
-To safely update one, N, or all repositories on their current branches without touching dirty or diverged repos:
-
-- Run the bundled pull script (supports `-DryRun`, `-Services svc-1,svc-2`, `-ReportFile branches-report.md`, `-Stash`, `-OutFile pull-report.md`, `-Console`):
-  ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<path-to-this-skill>/scripts/pull-repos.ps1" -Path "."
-  ```
+- Always preview mutating scripts (`switch-branches`, `clean-branches`, `bulk-branch-mr`, `pull-repos`) with `-DryRun` first on large workspaces.
+- For large fleets (`>10` repos), pass `-Jobs 6` (or `4`–`8`) to `fetch-branches.ps1` and `pull-repos.ps1` to parallelize network I/O; keep `bulk-branch-mr.ps1` sequential to avoid GitLab/GitHub API rate limits.
 
 ---
 

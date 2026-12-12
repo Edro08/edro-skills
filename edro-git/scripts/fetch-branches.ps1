@@ -3,6 +3,7 @@
     Runs git fetch across one or more service repositories and generates a Markdown branch report.
 .DESCRIPTION
     Fetches all remotes with --prune --quiet for matching Git repositories under -Path,
+    supports parallel execution via -Jobs (RunspacePool, PowerShell 5.1+ compatible),
     classifies their branches (Current, Main/Master, Intermediate, Tasks, Other), and writes
     a Markdown table to -OutFile (default: branches-report.md) so the agent only reads a
     single-line summary. Use -Console to print to stdout instead.
@@ -13,6 +14,7 @@ param(
     [string[]]$Services = @(),
     [string]$OutFile = "branches-report.md",
     [switch]$NoFetch,
+    [int]$Jobs = 1,
     [switch]$Console,
     [int]$Depth = 1
 )
@@ -68,29 +70,30 @@ function Find-GitRepos {
     return $repos
 }
 
-function Get-RepoBranchSummary {
+$workerScript = {
     param(
-        [System.IO.DirectoryInfo]$RepoDir,
+        [string]$RepoName,
+        [string]$RepoPath,
         [bool]$SkipFetch
     )
 
-    $repoPath = $RepoDir.FullName
+    $ErrorActionPreference = "SilentlyContinue"
     $fetchError = $null
 
     if (-not $SkipFetch) {
-        $fetchOut = & git -C $repoPath fetch --all --prune --quiet 2>&1
+        $fetchOut = & git -C $RepoPath fetch --all --prune --quiet 2>&1
         if ($LASTEXITCODE -ne 0) {
             $fetchError = ($fetchOut | Out-String).Trim() -replace "\r?\n", " "
         }
     }
 
-    $current = (& git -C $repoPath branch --show-current 2>$null | Out-String).Trim()
+    $current = (& git -C $RepoPath branch --show-current 2>$null | Out-String).Trim()
     if (-not $current) {
-        $sha = (& git -C $repoPath rev-parse --short HEAD 2>$null | Out-String).Trim()
+        $sha = (& git -C $RepoPath rev-parse --short HEAD 2>$null | Out-String).Trim()
         $current = if ($sha) { "detached@$sha" } else { "(unknown)" }
     }
 
-    $rawBranches = & git -C $repoPath branch -a --format="%(refname:short)" 2>$null
+    $rawBranches = & git -C $RepoPath branch -a --format="%(refname:short)" 2>$null
     $unique = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
     foreach ($raw in $rawBranches) {
@@ -123,7 +126,7 @@ function Get-RepoBranchSummary {
     }
 
     return [PSCustomObject]@{
-        Name         = $RepoDir.Name
+        Name         = $RepoName
         Current      = $current
         Base         = $base
         Intermediate = $intermediate
@@ -145,10 +148,86 @@ if ($repos.Count -eq 0) {
     exit 0
 }
 
-$summaries = foreach ($repo in $repos) {
-    Get-RepoBranchSummary -RepoDir $repo -SkipFetch:$NoFetch.IsPresent
+$effectiveJobs = if ($Jobs -lt 1) { 1 } else { $Jobs }
+$rawSummaries = [System.Collections.Generic.List[PSCustomObject]]::new()
+
+if ($effectiveJobs -eq 1) {
+    foreach ($repo in $repos) {
+        $res = & $workerScript -RepoName $repo.Name -RepoPath $repo.FullName -SkipFetch $NoFetch.IsPresent
+        $rawSummaries.Add($res)
+    }
+}
+else {
+    $pool = [runspacefactory]::CreateRunspacePool(1, $effectiveJobs)
+    $pool.Open()
+    $tasks = [System.Collections.Generic.List[PSCustomObject]]::new()
+
+    try {
+        foreach ($repo in $repos) {
+            $ps = [powershell]::Create()
+            $ps.RunspacePool = $pool
+            [void]$ps.AddScript($workerScript)
+            [void]$ps.AddParameter("RepoName", $repo.Name)
+            [void]$ps.AddParameter("RepoPath", $repo.FullName)
+            [void]$ps.AddParameter("SkipFetch", $NoFetch.IsPresent)
+
+            $tasks.Add([PSCustomObject]@{
+                Name       = $repo.Name
+                PowerShell = $ps
+                Handle     = $ps.BeginInvoke()
+                Done       = $false
+            })
+        }
+
+        $remaining = $tasks.Count
+        while ($remaining -gt 0) {
+            $progressed = $false
+            foreach ($t in $tasks) {
+                if ($t.Done) { continue }
+                if ($t.Handle.IsCompleted) {
+                    $t.Done = $true
+                    $remaining--
+                    $progressed = $true
+
+                    try {
+                        $output = $t.PowerShell.EndInvoke($t.Handle)
+                        $res = $output | Select-Object -Last 1
+                    }
+                    catch {
+                        $res = [PSCustomObject]@{
+                            Name         = $t.Name
+                            Current      = "(error)"
+                            Base         = [System.Collections.Generic.List[string]]::new()
+                            Intermediate = [System.Collections.Generic.List[string]]::new()
+                            Tasks        = [System.Collections.Generic.List[string]]::new()
+                            Other        = [System.Collections.Generic.List[string]]::new()
+                            FetchError   = $_.Exception.Message
+                        }
+                    }
+                    finally {
+                        $t.PowerShell.Dispose()
+                    }
+
+                    if ($res) { $rawSummaries.Add($res) }
+                }
+            }
+            if (-not $progressed -and $remaining -gt 0) {
+                Start-Sleep -Milliseconds 100
+            }
+        }
+    }
+    finally {
+        foreach ($t in $tasks) {
+            if (-not $t.Done) {
+                try { $t.PowerShell.Stop(); $t.PowerShell.Dispose() } catch { }
+            }
+        }
+        $pool.Close()
+        $pool.Dispose()
+    }
 }
 
+$summaries = @($rawSummaries | Sort-Object Name)
 $errorCount = @($summaries | Where-Object { $_.FetchError }).Count
 
 if ($Console) {
