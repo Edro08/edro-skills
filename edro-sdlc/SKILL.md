@@ -128,7 +128,7 @@ Track review state and findings in `agents/context/code-review.md` ([resources/c
    - **SDLC / post-`Step 4`**: `PASS` → **Step 8**. `FAIL` → within budget (`Initial` / `Retry #1`), route directly to `dev` (`Step 4.4`) when the fix is localized/clear (escalate to `tech-lead` triage only if the fix impacts contracts/architecture or if `Retry #1` still fails) → re-run **fresh `qa`** *(if Step 6 ran)* → re-run **fresh `security`** (`Retry #1` / `Retry #2`); if `Retry #2` fails, **STOP** and escalate to `Gate 3`.
 
 ## Step 8: UAT Delivery, Context Closure & Git Consent (`Gate 5`)
-1. **Context Retention** *(when `agents/context/` exists)*: prepend completed milestone to `agents/context/history.md` (reverse chronological, relative links, verified commands) and mark completed phases `🟢` in `agents/context/fases.md`.
+1. **Context Retention** *(when `agents/context/` exists)*: prepend completed milestone to `agents/context/history.md` (reverse chronological, relative links, verified commands; include `Referencia` with Epic/Task/Initiative **only** if provided or present in the branch name) and mark completed phases `🟢` in `agents/context/fases.md`.
 2. **Final Portability Check**: Run `audit-paths` only if docs/context files were edited after `Step 4.4` (or in Docs Mode), confirming exit `0`.
 3. **✋ HARD STOP — Gate 5 (UAT & Git Handoff)**:
    - Present finished work, test/`audit-paths` results, and executed report summaries (`code-review.md`, `qa-report.md`, `security-report.md`).
